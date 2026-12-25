@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0B1220" />
+  <meta name="description" content="Neptuno — Un chat rápido, liviano y sin telemetría" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Neptuno</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-brand">
+        <img id="header-logo" class="header-logo" src="icons/icon-dark.svg" alt="Neptuno" width="28" height="28" />
+        <span class="header-title">Neptuno</span>
+        <span class="header-status" id="header-status">Free</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="install-btn" id="btn-install" title="Instalar app" aria-label="Instalar Neptuno">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></svg>
+          Instalar
+        </button>
+        <button type="button" class="icon-btn" id="btn-new-chat" title="Nueva conversación" aria-label="Nueva conversación">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-history" title="Historial" aria-label="Historial">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-feedback" title="Feedback" aria-label="Enviar feedback">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-settings" title="Ajustes" aria-label="Ajustes">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Messages -->
+    <main class="main">
+      <div class="messages" id="messages">
+        <div class="messages-inner" id="messages-inner">
+          <div class="welcome" id="welcome">
+            <img id="welcome-logo" class="welcome-logo" src="icons/icon-dark.svg" alt="" width="96" height="96" />
+            <h1>Neptuno</h1>
+            <p class="tagline">Tu espacio de <strong class="accent-word">creación</strong></p>
+            <p class="tagline tagline-sub">con <strong class="accent-word">órbita</strong> propia.</p>
+            <div class="quick-modes">
+              <button type="button" class="mode-chip moon-chip" data-moon="triton">
+                <span class="moon-name">Tritón</span>
+                <span class="moon-label">Aprender</span>
+              </button>
+              <button type="button" class="mode-chip moon-chip" data-moon="proteo" data-href="proteo.html">
+                <span class="moon-name">Proteo</span>
+                <span class="moon-label">Código</span>
+              </button>
+              <button type="button" class="mode-chip moon-chip" data-moon="galatea">
+                <span class="moon-name">Galatea</span>
+                <span class="moon-label">Diseño</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Composer -->
+    <div class="composer-wrap">
+      <div class="composer">
+        <div class="composer-row">
+          <textarea
+            id="composer-input"
+            rows="1"
+            placeholder="Escribe o usa un comando…"
+            aria-label="Mensaje"
+            enterkeyhint="send"
+          ></textarea>
+          <button type="button" class="send-btn" id="send-btn" aria-label="Enviar">
+            <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+        <div class="composer-footer">
+          <div class="model-label">
+            <span class="model-dot free" id="model-dot"></span>
+            <span id="model-text">Neptuno Free · Respuesta multi-API</span>
+            <select id="provider-switch" class="provider-switch" title="Cambiar proveedor" aria-label="Proveedor de IA">
+              <option value="auto">Auto</option>
+              <option value="google">Gemini</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="custom">Otra API</option>
+              <option value="free">Free</option>
+            </select>
+          </div>
+          <p class="disclaimer">Neptuno puede cometer errores. Verifica datos importantes.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- History panel -->
+  <aside class="panel" id="history-panel" aria-label="Historial">
+    <div class="panel-header">
+      <h2>Historial</h2>
+      <button type="button" class="icon-btn panel-close" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div id="history-list"></div>
+    </div>
+  </aside>
+
+  <!-- Settings panel -->
+  <aside class="panel" id="settings-panel" aria-label="Ajustes">
+    <div class="panel-header">
+      <h2>Ajustes</h2>
+      <button type="button" class="icon-btn panel-close" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+            <div class="panel-section">
+        <h3>Proveedor de IA</h3>
+        <div class="field">
+          <label for="setting-provider">Usar</label>
+          <select id="setting-provider">
+            <option value="auto">Auto (cascada)</option>
+            <option value="google">Google Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="custom">Otra API (compatible OpenAI)</option>
+            <option value="free">Neptuno Free</option>
+          </select>
+          <p class="hint">Auto: si Gemini satura, prueba OpenRouter, luego custom, luego Free.</p>
+        </div>
+        <div class="field" id="field-google-key">
+          <label for="setting-google-key">Clave Google AI Studio</label>
+          <input type="password" id="setting-google-key" placeholder="AIza…" autocomplete="off" />
+        </div>
+        <div class="field" id="field-google-model">
+          <label for="setting-google-model">Modelo Gemini preferido</label>
+                    <select id="setting-google-model">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite · básico / estable</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite · básico</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash · equilibrado</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash · equilibrado</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash · avanzado</option>
+            <option value="gemini-helium">gemini-helium · potente</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen · muy potente</option>
+            <option value="gemini-4-neon">gemini-4-neon · máximo</option>
+          </select>
+        </div>
+        <div class="field" id="field-or-key">
+          <label for="setting-or-key">Clave OpenRouter</label>
+          <input type="password" id="setting-or-key" placeholder="sk-or-…" autocomplete="off" />
+        </div>
+        <div class="field" id="field-or-model">
+          <label for="setting-or-model">Modelo OpenRouter</label>
+          <input type="text" id="setting-or-model" placeholder="openrouter/auto" />
+        </div>
+        <div class="field" id="field-custom-base">
+          <label for="setting-custom-base">URL base (Otra API)</label>
+          <input type="text" id="setting-custom-base" placeholder="https://api.ejemplo.com/v1" />
+          <p class="hint">Compatible OpenAI: endpoint …/chat/completions</p>
+        </div>
+        <div class="field" id="field-custom-key">
+          <label for="setting-custom-key">Clave Otra API</label>
+          <input type="password" id="setting-custom-key" placeholder="sk-…" autocomplete="off" />
+        </div>
+        <div class="field" id="field-custom-model">
+          <label for="setting-custom-model">Modelo Otra API</label>
+          <input type="text" id="setting-custom-model" placeholder="nombre-del-modelo" />
+        </div>
+        <p class="hint">Claves solo en este navegador. Cascada evita 503 de un solo proveedor.</p>
+      </div>
+      <div class="panel-section">
+        <h3>Apariencia</h3>
+        <div class="field">
+          <label for="setting-theme">Tema</label>
+          <select id="setting-theme">
+            <option value="dark">Oscuro</option>
+            <option value="light">Claro</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel-section">
+        <h3>Datos locales</h3>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btn-export">Exportar JSON</button>
+          <button type="button" class="btn btn-secondary" id="btn-import">Importar</button>
+          <input type="file" id="import-file" accept="application/json" class="hidden" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-danger btn-block" id="btn-clear-history">Borrar historial</button>
+        </div>
+      </div>
+      <div class="panel-section">
+        <h3>Registro de errores</h3>
+        <p class="hint" style="margin-bottom:10px">Se guarda solo en este navegador. Copia y pégalo si necesitas ayuda.</p>
+        <textarea id="error-log-view" rows="6" readonly placeholder="Sin errores registrados" style="width:100%;font-size:12px;font-family:var(--font-code,monospace);resize:vertical"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btn-copy-logs">Copiar logs</button>
+          <button type="button" class="btn btn-secondary" id="btn-export-logs">Exportar</button>
+          <button type="button" class="btn btn-danger" id="btn-clear-logs">Borrar</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="btn-save-settings">Guardar ajustes</button>
+    </div>
+  </aside>
+
+  <!-- Feedback modal -->
+  <div class="modal-backdrop" id="feedback-modal">
+    <div class="modal" role="dialog" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">Feedback</h2>
+      <p>Sin login. Anónimo y opcional. Cuéntanos qué mejorar.</p>
+      <div class="field">
+        <textarea id="feedback-text" rows="4" placeholder="Qué funciona, qué falta, bugs…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-feedback">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-send-feedback">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

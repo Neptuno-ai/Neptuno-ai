@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#0B1220" />
+  <meta name="description" content="Proteo — agente de código del ecosistema Neptuno" />
+  <title>Proteo · Neptuno</title>
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css" />
+  <link rel="stylesheet" href="proteo.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header">
+      <div class="header-brand">
+        <a href="index.html" title="Volver a Neptuno">
+          <img class="header-logo" id="header-logo" src="icons/icon-dark.svg" alt="" width="24" height="24" />
+          <span class="header-title">Proteo</span>
+        </a>
+        <span class="badge">Código</span>
+      </div>
+      <div class="header-actions">
+        <div class="mode-toggle" title="Modo del agente">
+          <button type="button" class="mode-btn active" data-mode="autonomous" id="mode-auto">Autónomo</button>
+          <button type="button" class="mode-btn" data-mode="manual" id="mode-manual">Manual</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="mode-phases" title="Plan → Base → Pulir (opcional)">Fases</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-files" title="Árbol de archivos">Árbol</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-preview" title="Vista previa">Preview</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-chat" title="Chat">Chat</button>
+        <button type="button" class="icon-btn" id="btn-theme" title="Tema" aria-label="Cambiar tema">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <a class="icon-btn" href="index.html" title="Neptuno" aria-label="Ir a Neptuno">
+          <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <!-- Files -->
+      <aside class="panel panel-files">
+        <div class="panel-head">
+          <h2 class="sr-only">Proyecto</h2>
+          <div class="panel-tools">
+            <button type="button" class="icon-btn" id="btn-new-file" title="Nuevo archivo">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btn-new-folder" title="Nueva carpeta">
+              <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btn-template" title="Plantilla Hola mundo">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btn-template-empty" title="Sitio vacío">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btn-import-local" title="Importar (entrada)">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            </button>
+            <input type="file" id="input-import-local" multiple webkitdirectory directory hidden />
+            <button type="button" class="icon-btn" id="btn-export-project" title="Exportar (salida)">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btn-undo-task" title="Deshacer (Ctrl+Z)" disabled>
+              <svg viewBox="0 0 24 24"><path d="M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 7"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btn-redo-task" title="Rehacer (Ctrl+Y)" disabled>
+              <svg viewBox="0 0 24 24"><path d="M21 7v6h-6M21 13a9 9 0 1 1-3-7.7L21 7"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="tree" id="file-tree"></div>
+        </div>
+      </aside>
+
+      <!-- Editor -->
+      <div class="center-col">
+        <div class="editor-wrap" id="editor-wrap">
+          <div class="tabs" id="tabs"></div>
+          <div class="editor-toolbar" id="editor-toolbar" hidden>
+            <span class="editor-filename" id="editor-filename"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-file">Copiar</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-download-file">Descargar</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-review">Revisar archivo</button>
+          </div>
+          <div class="cm-host" id="cm-host"></div>
+        </div>
+      </div>
+
+      <!-- Chat + progress -->
+      <aside class="panel panel-chat" id="panel-chat">
+        <div class="panel-head">
+          <h2>Asistente</h2>
+          <div class="panel-tools">
+            <button type="button" class="icon-btn" id="btn-clear-chat" title="Limpiar chat">
+              <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress panel -->
+        <div class="progress-panel" id="progress-panel" hidden>
+          <div class="progress-head">
+            <span class="progress-title" id="progress-title">Tarea</span>
+            <span class="progress-pct" id="progress-pct">0%</span>
+          </div>
+          <div class="progress-bar" aria-hidden="true">
+            <div class="progress-bar-fill" id="progress-bar-fill" style="width:0%"></div>
+          </div>
+          <ul class="progress-files" id="progress-files"></ul>
+          <p class="progress-status" id="progress-status"></p>
+          <div class="progress-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-continue-task" hidden>Continuar</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-review-ops" hidden>Ver cambios</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-task">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg assistant">
+            Soy Proteo 2.0. Describe lo que quieres construir o cambiar. Autónomo planifica archivos; Manual solo toca los marcados. Activa Fases para Plan → Base → Pulir. Si existe PROTEO.md o contexto.json en el proyecto, se usa como reglas. Ningún cambio se aplica sin tu aprobación.
+          </div>
+        </div>
+        <div class="chat-composer">
+          <div class="chat-generating" id="chat-generating" hidden>
+            <span class="gen-spinner" aria-hidden="true"></span>
+            <span class="gen-label">Generando…</span>
+          </div>
+          <div class="chat-row">
+            <textarea id="chat-input" rows="2" placeholder="Describe el cambio o la página que quieres…" enterkeyhint="send"></textarea>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-send-chat">Enviar</button>
+          </div>
+          <div class="chat-status-row">
+            <p class="chat-status" id="chat-status">Neptuno Free</p>
+            <select id="proteo-provider" class="provider-switch" title="Proveedor" aria-label="Proveedor">
+              <option value="auto">Auto</option>
+              <option value="google">Gemini</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="custom">Otra API</option>
+              <option value="free">Free</option>
+            </select>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Approval panel -->
+  <div class="approval-modal" id="approval-modal" hidden>
+    <div class="approval-card">
+      <div class="approval-bar">
+        <span>Cambios pendientes</span>
+        <button type="button" class="icon-btn" id="btn-approval-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="approval-list" id="approval-list"></div>
+      <div class="approval-footer">
+        <button type="button" class="btn btn-secondary" id="btn-reject-all">Rechazar todo</button>
+        <button type="button" class="btn btn-primary" id="btn-approve-all">Aprobar todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Context menu -->
+  <div class="ctx-menu" id="ctx-menu" role="menu">
+    <button type="button" class="ctx-item" data-action="new-file">Nuevo archivo</button>
+    <button type="button" class="ctx-item" data-action="new-folder">Nueva carpeta</button>
+    <button type="button" class="ctx-item" data-action="template">Plantilla Hola mundo</button>
+    <button type="button" class="ctx-item" data-action="template-empty">Sitio vacío</button>
+    <button type="button" class="ctx-item" data-action="rename">Renombrar</button>
+    <button type="button" class="ctx-item danger" data-action="delete">Eliminar</button>
+  </div>
+
+  <!-- Name modal -->
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h3 id="modal-title">Nombre</h3>
+      <p id="modal-desc"></p>
+      <input type="text" id="modal-input" autocomplete="off" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="modal-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="modal-ok">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview modal -->
+  <div class="preview-modal" id="preview-modal" hidden>
+    <div class="preview-modal-card">
+      <div class="preview-modal-bar">
+        <span class="preview-modal-title">preview</span>
+        <div class="preview-modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-preview-refresh">Refrescar</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-preview-expand">Expandir</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-preview-external">Nueva pestaña</button>
+          <button type="button" class="icon-btn" id="btn-preview-close" title="Cerrar" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <iframe class="preview-modal-frame" id="preview" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe>
+      <div class="preview-console" id="preview-console" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="proteo.js"></script>
+</body>
+</html>
