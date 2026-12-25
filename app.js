@@ -8,7 +8,7 @@
 
   // ─── Config ───────────────────────────────────────────────
   // Cambia esta URL por la de tu Web App publicada (termina en /exec)
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzdomIEwauKnmO_puLNEjxibhg6FI8UurGnxrTVONWhw-pRI8eEgKu-evVhRmZKky87/exec";
+  const APPS_SCRIPT_URL = "https://neptuno-proxy.neptunodeep26.workers.dev/";
 
   // Supabase (solo INSERT de feedback, clave anon pública)
   const SUPABASE_URL = "https://REEMPLAZA.supabase.co";
