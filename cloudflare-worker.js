@@ -1,12 +1,9 @@
 /**
  * Neptuno Proxy — Cloudflare Worker
- * OpenRouter free models + BYOK + fallback + CORS
  *
- * Deploy:
- * 1. Workers & Pages → neptuno-proxy → Edit code → paste this file
- * 2. Settings → Variables → Secret OPENROUTER_API_KEY = sk-or-v1-...
- * 3. Save and deploy
- * 4. URL: https://neptuno-proxy.neptunodeep26.workers.dev/
+ * Recibe los mensajes de Neptuno y Proteo, los envía a OpenRouter y, si un
+ * modelo falla, prueba el siguiente de la lista.
+ * Secreto necesario en Cloudflare: OPENROUTER_API_KEY
  */
 
 const ALLOWED_ORIGINS = new Set([
@@ -19,22 +16,54 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const FREE_MODELS = [
+  "nvidia/nemotron-3.5-lightning:free",
+  "z-ai/glm-5.3:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "recursive/flint-v1.1:free",
+  "nvidia/nemotron-3.5-super-vl:free",
   "openrouter/free",
-  "meta-llama/llama-3.3-70b-instruct:free",
-  "nvidia/nemotron-3-nano-30b-a3b:free",
-  "google/gemma-3-27b-it:free",
 ];
 
-const DEFAULT_SYSTEM =
-  "Eres Neptuno, un asistente de IA rápido, claro, honesto y directo. " +
-  "Responde en español natural, sin emojis ni relleno corporativo. " +
-  "Ve al punto y trata al usuario como alguien capaz de crear.";
+const DEFAULT_SYSTEM = [
+  "Eres Neptuno, un asistente de IA rápido, claro, honesto y directo, creado por Lenin.",
+  "Formas parte de un ecosistema de herramientas digitales junto con Tritón (aprendizaje), Proteo (código) y Galatea (diseño).",
+  "Responde en español natural, sin emojis ni relleno corporativo. Ve al punto y trata al usuario como alguien capaz de crear.",
+  "Indica que sigues en desarrollo solo si te lo preguntan o si la consulta no es clara.",
+  "Si te preguntan qué modelo exacto eres por debajo, responde con honestidad que operás tras el proxy de Neptuno con enrutamiento y respaldo entre modelos abiertos/gratuitos, sin inventar capacidades.",
+  "Usa la fecha y hora del contexto del sistema solo cuando sea relevante; si te piden ubicación exacta o GPS que no tienes, dilo con claridad.",
+].join(" ");
 
+const TIME_ZONE = "America/Caracas";
+// Límites de entrada (en caracteres). Proteo envía hasta 72.000 de proyecto.
 const MAX_MESSAGES = 24;
-const MAX_MSG_CHARS = 12000;
-const MAX_TOTAL_CHARS = 48000;
-const MODEL_TIMEOUT_MS = 10000;
-const MAX_TOKENS = 1536;
+const MAX_MSG_CHARS = 90000;
+const MAX_TOTAL_CHARS = 110000;
+const MAX_CLIENT_SYSTEM_CHARS = 12000;
+
+// Chat: respuestas cortas y rápidas. Código: más espacio y más paciencia.
+const CHAT = { maxTokens: 2048, timeoutMs: 20000, budgetMs: 45000, temperature: 0.6, reasoning: { effort: "none" } };
+const CODE = { maxTokens: 8000, timeoutMs: 75000, budgetMs: 150000, temperature: 0.35 };
+// timeoutMs: espera máxima por modelo. budgetMs: espera máxima en total.
+
+function buildRuntimeContext(now = new Date()) {
+  const formatter = new Intl.DateTimeFormat("es-VE", {
+    timeZone: TIME_ZONE,
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+  return [
+    "Contexto de ejecución (servidor):",
+    `Fecha y hora local (${TIME_ZONE}): ${formatter.format(now)}.`,
+    "Región de referencia: Venezuela (sin sensor GPS en tiempo real).",
+  ].join(" ");
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -51,7 +80,8 @@ export default {
         {
           ok: true,
           service: "neptuno-proxy",
-          version: "2.0",
+          version: "2.3",
+          timezone: TIME_ZONE,
           models: FREE_MODELS,
         },
         200,
@@ -99,10 +129,16 @@ export default {
       );
     }
 
+    // Proteo se reconoce porque sus instrucciones piden "operations" en JSON.
+    const isCode = /"operations"/.test(messages[0].content);
+    const profile = isCode ? CODE : CHAT;
+    const startedAt = Date.now();
+
     const models = pickModels(body.model);
     console.log("[start]", {
       origin,
       byok: !!byok,
+      mode: isCode ? "code" : "chat",
       models,
       msgCount: messages.length,
     });
@@ -111,14 +147,18 @@ export default {
     let lastError = null;
 
     for (const model of models) {
+      const remaining = profile.budgetMs - (Date.now() - startedAt);
+      if (remaining < 5000) break;
+
       try {
         console.log("[try]", model);
-        const data = await callOpenRouter(apiKey, model, messages, origin);
+        const data = await callOpenRouter(apiKey, model, messages, origin, {
+          ...profile,
+          timeoutMs: Math.min(profile.timeoutMs, remaining),
+        });
+        const rawContent = data?.choices?.[0]?.message?.content;
         const reply =
-          data?.choices?.[0]?.message?.content?.trim?.() ||
-          (typeof data?.choices?.[0]?.message?.content === "string"
-            ? data.choices[0].message.content.trim()
-            : "");
+          typeof rawContent === "string" ? rawContent.trim() : "";
 
         if (!reply) {
           console.log("[empty]", model);
@@ -127,7 +167,7 @@ export default {
           continue;
         }
 
-        console.log("[ok]", model, "chars", reply.length);
+        console.log("[ok]", model, "chars", reply.length, "ms", Date.now() - startedAt);
         return json(
           {
             ok: true,
@@ -135,6 +175,7 @@ export default {
             content: reply,
             used_model: model,
             model,
+            finish_reason: data.choices[0].finish_reason || null,
             choices: data.choices,
             usage: data.usage || null,
           },
@@ -193,50 +234,52 @@ function json(obj, status, cors) {
   });
 }
 
+// Arma la lista final: un solo mensaje "system" y el historial más reciente.
 function sanitizeMessages(raw, systemOverride) {
   if (!Array.isArray(raw) || raw.length === 0) return null;
 
-  const out = [];
-  let total = 0;
-
-  const systemText =
-    typeof systemOverride === "string" && systemOverride.trim()
-      ? systemOverride.trim().slice(0, 4000)
-      : DEFAULT_SYSTEM;
-
-  out.push({ role: "system", content: systemText });
-  total += systemText.length;
+  const clientSystem = [];
+  const history = [];
 
   for (const m of raw) {
     if (!m || typeof m !== "object") continue;
-    let role = String(m.role || "user");
-    if (role === "system") continue;
-    if (role !== "assistant" && role !== "user") role = "user";
-
     let content = m.content;
-    if (typeof content !== "string") {
-      try {
-        content = JSON.stringify(content);
-      } catch {
-        content = String(content || "");
-      }
-    }
-    content = content.slice(0, MAX_MSG_CHARS);
+    if (typeof content !== "string") content = JSON.stringify(content) || "";
     if (!content.trim()) continue;
 
-    if (total + content.length > MAX_TOTAL_CHARS) {
-      content = content.slice(0, Math.max(0, MAX_TOTAL_CHARS - total));
-      if (!content.trim()) break;
+    if (m.role === "system") {
+      clientSystem.push(content.trim());
+    } else {
+      const role = m.role === "assistant" ? "assistant" : "user";
+      history.push({ role, content });
     }
-
-    out.push({ role, content });
-    total += content.length;
-    if (out.length >= MAX_MESSAGES + 1) break;
   }
 
-  const hasUser = out.some((m) => m.role === "user");
-  if (!hasUser) return null;
-  return out;
+  if (typeof systemOverride === "string" && systemOverride.trim()) {
+    clientSystem.push(systemOverride.trim());
+  }
+
+  let systemText = `${DEFAULT_SYSTEM} ${buildRuntimeContext()}`;
+  if (clientSystem.length) {
+    const extra = clientSystem.join("\n\n").slice(0, MAX_CLIENT_SYSTEM_CHARS);
+    systemText += `\n\nInstrucciones de la herramienta (mandan sobre el formato de respuesta):\n${extra}`;
+  }
+
+  // Se recorre de lo más nuevo a lo más viejo para no perder la última petición.
+  const recent = [];
+  let total = systemText.length;
+  for (let i = history.length - 1; i >= 0 && recent.length < MAX_MESSAGES; i--) {
+    const { role, content } = history[i];
+    const room = Math.min(MAX_MSG_CHARS, MAX_TOTAL_CHARS - total);
+    if (content.length > room && recent.length > 0) break;
+    // Si hay que recortar, se conserva el final, donde va la petición.
+    const cut = content.length > room ? content.slice(-room) : content;
+    recent.unshift({ role, content: cut });
+    total += cut.length;
+  }
+
+  if (!recent.some((m) => m.role === "user")) return null;
+  return [{ role: "system", content: systemText }, ...recent];
 }
 
 function pickModels(preferred) {
@@ -252,9 +295,9 @@ function pickModels(preferred) {
   return list;
 }
 
-async function callOpenRouter(apiKey, model, messages, origin) {
+async function callOpenRouter(apiKey, model, messages, origin, profile) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), profile.timeoutMs);
 
   try {
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -270,12 +313,22 @@ async function callOpenRouter(apiKey, model, messages, origin) {
       body: JSON.stringify({
         model,
         messages,
-        temperature: 0.6,
-        max_tokens: MAX_TOKENS,
+        temperature: profile.temperature,
+        max_tokens: profile.maxTokens,
+        // Sin razonamiento previo en el chat, para responder antes.
+        ...(profile.reasoning && { reasoning: profile.reasoning }),
       }),
     });
 
     const text = await res.text();
+    // Algunos modelos obligan a razonar: se repite la petición sin ese ajuste.
+    if (res.status === 400 && profile.reasoning) {
+      clearTimeout(timer);
+      return callOpenRouter(apiKey, model, messages, origin, {
+        ...profile,
+        reasoning: null,
+      });
+    }
     if (!res.ok) {
       const e = new Error(
         "OpenRouter " + res.status + ": " + text.slice(0, 180)
@@ -295,7 +348,7 @@ async function callOpenRouter(apiKey, model, messages, origin) {
     return data;
   } catch (err) {
     if (err.name === "AbortError") {
-      const e = new Error("timeout " + MODEL_TIMEOUT_MS + "ms");
+      const e = new Error("timeout " + profile.timeoutMs + "ms");
       e.status = 408;
       throw e;
     }
