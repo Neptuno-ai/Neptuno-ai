@@ -35,6 +35,11 @@ const DEFAULT_SYSTEM = [
 ].join(" ");
 
 const TIME_ZONE = "America/Caracas";
+
+// Freno contra abusos: peticiones por minuto desde una misma IP.
+// Se cuenta en memoria de cada instancia, así que es aproximado.
+const RATE_LIMIT = 15;
+const hits = new Map();
 // Límites de entrada (en caracteres). Proteo envía hasta 72.000 de proyecto.
 const MAX_MESSAGES = 24;
 const MAX_MSG_CHARS = 90000;
@@ -80,7 +85,7 @@ export default {
         {
           ok: true,
           service: "neptuno-proxy",
-          version: "2.3",
+          version: "2.4",
           timezone: TIME_ZONE,
           models: FREE_MODELS,
         },
@@ -92,6 +97,22 @@ export default {
     if (request.method !== "POST") {
       console.log("[reject] method", request.method);
       return json({ error: "Method not allowed" }, 405, cors);
+    }
+
+    // Solo la web de Neptuno puede usar el proxy. Frena el uso casual,
+    // aunque un programa puede falsificar el origen.
+    if (!ALLOWED_ORIGINS.has(origin)) {
+      console.log("[reject] origin", origin);
+      return json({ ok: false, error: "Origen no permitido" }, 403, cors);
+    }
+
+    if (tooMany(request.headers.get("CF-Connecting-IP") || "?")) {
+      console.log("[reject] rate limit");
+      return json(
+        { ok: false, error: "Demasiadas peticiones. Espera un minuto e intenta más tarde." },
+        429,
+        cors
+      );
     }
 
     let body;
@@ -210,6 +231,15 @@ export default {
     );
   },
 };
+
+function tooMany(ip, now = Date.now()) {
+  if (hits.size > 5000) hits.clear();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= RATE_LIMIT) return true;
+  recent.push(now);
+  hits.set(ip, recent);
+  return false;
+}
 
 function corsHeaders(origin) {
   const allow = ALLOWED_ORIGINS.has(origin) ? origin : [...ALLOWED_ORIGINS][0];

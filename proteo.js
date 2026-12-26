@@ -929,6 +929,13 @@ body { margin: 0; font-family: system-ui, sans-serif; }
     const bridge =
       "<script>(function(){function send(t,m){try{parent.postMessage({source:'proteo-preview',type:t,message:String(m)},'*');}catch(e){}}window.onerror=function(msg,src,line,col,err){send('error',msg+' ('+(line||'?')+':'+(col||'?')+')');};window.addEventListener('unhandledrejection',function(e){send('error','Unhandled: '+(e.reason&&e.reason.message?e.reason.message:e.reason));});})();<\/script>";
 
+    // La vista previa está aislada y no tiene localStorage real: se le da uno
+    // temporal para que las páginas que lo usan no fallen.
+    const storage =
+      "<script>(function(){['localStorage','sessionStorage'].forEach(function(n){var d={};Object.defineProperty(window,n,{configurable:true,value:{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}})})})();<\/script>";
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + storage);
+    else html = storage + html;
+
     if (jsNode) {
       const tag = "<script>\n" + jsNode.content + "\n</script>";
       if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, bridge + tag + "\n</body>");
@@ -951,7 +958,14 @@ body { margin: 0; font-family: system-ui, sans-serif; }
 
   function openPreviewExternal() {
     const html = buildPreviewDocument();
-    const blob = new Blob([html], { type: "text/html" });
+    // Una URL blob: hereda el origen de Neptuno, así que el código se mete
+    // en un iframe aislado, igual que en la vista previa.
+    const safe = html.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const page =
+      '<!DOCTYPE html><meta charset="UTF-8"><title>Vista previa</title>' +
+      '<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;background:#fff}</style>' +
+      '<iframe sandbox="allow-scripts allow-forms allow-modals" srcdoc="' + safe + '"></iframe>';
+    const blob = new Blob([page], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const w = window.open(url, "_blank");
     if (!w) {
@@ -1648,7 +1662,7 @@ body { margin: 0; font-family: system-ui, sans-serif; }
         const type = String(op.type || "modify").toLowerCase();
         if (!["create", "modify", "delete", "rename"].includes(type)) return null;
         const out = {
-          opId: op.opId || "op_" + (idx + 1),
+          opId: "op_" + (idx + 1),
           type,
           path,
           content: op.content != null ? String(op.content) : "",
@@ -2651,6 +2665,8 @@ body { margin: 0; font-family: system-ui, sans-serif; }
       if (e.target === $("#preview-modal")) closePreviewModal();
     });
     window.addEventListener("message", (e) => {
+      // Solo se aceptan avisos de la propia vista previa.
+      if (e.source !== $("#preview").contentWindow) return;
       const d = e.data;
       if (!d || d.source !== "proteo-preview") return;
       if (d.type === "error") logPreviewError(d.message || "Error en preview");
