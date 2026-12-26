@@ -1,62 +1,17 @@
 /**
  * Proteo 2.0 — agente de código multiarchivo (ecosistema Neptuno)
- * BYOK OpenRouter · Free Apps Script · aprobación obligatoria · TaskManager
+ * Aprobación obligatoria de cambios. La conexión con las IA está en ia.js
  */
 (() => {
   "use strict";
 
   // ─── Config ───────────────────────────────────────────────
-  const WORKER_URL = "https://neptuno-proxy.neptunodeep26.workers.dev/";
-  const APPS_SCRIPT_URL = WORKER_URL;
   const NEPTUNO_SETTINGS_KEY = "neptuno_v1";
   const PROJECT_KEY = "proteo_project_v1";
   const UNDO_KEY = "proteo_undo_v1";
   const REDO_KEY = "proteo_redo_v1";
   const TASK_KEY = "proteo_task_v1";
-  const DEFAULT_MODEL = "openrouter/auto";
-  const DEFAULT_MODEL_GOOGLE = "gemini-3.5-flash-lite";
-  const GOOGLE_FALLBACK_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash",
-    "gemini-3.8-flash",
-    "gemini-helium",
-    "gemini-4-hydrogen",
-    "gemini-4-neon",
-  ];
-
-  function detectProvider(apiKey) {
-    const k = String(apiKey || "").trim();
-    if (!k) return null;
-    if (k.startsWith("AIza")) return "google";
-    if (k.startsWith("sk-or-") || k.startsWith("sk-or")) return "openrouter";
-    return "openrouter";
-  }
-
-  function effectiveProvider(apiKey, model) {
-    if (detectProvider(apiKey) === "google") return "google";
-    const m = String(model || "");
-    if (m.startsWith("gemini-") || m.startsWith("google/gemini")) return "google";
-    return "openrouter";
-  }
-
-  function resolveByokModel(apiKey, model) {
-    const provider = effectiveProvider(apiKey, model);
-    const m = (model || "").trim();
-    if (provider === "google") {
-      if (!m || m.startsWith("openrouter/") || m === "openrouter/auto") return DEFAULT_MODEL_GOOGLE;
-      return m.replace(/^google\//, "");
-    }
-    return m || DEFAULT_MODEL;
-  }
-
-  const FREE_MODELS = [
-    "openrouter/free",
-    "meta-llama/llama-3.3-8b-instruct:free",
-    "google/gemma-3n-e4b-it:free",
-    "qwen/qwen3-8b:free"
-  ];
+  const { DEFAULT_OPENROUTER_MODEL: DEFAULT_MODEL, DEFAULT_GOOGLE_MODEL: DEFAULT_MODEL_GOOGLE } = window.NeptunoIA;
   const MAX_CTX_CHARS = 72000;
   const MAX_FILE_CHARS = 48000;
   const UNDO_MAX = 20;
@@ -2035,237 +1990,6 @@ body { margin: 0; font-family: system-ui, sans-serif; }
   }
 
   // ─── Chat / IA ────────────────────────────────────────────
-  async function callOpenRouter(messages, apiKey, model) {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + apiKey,
-        "Content-Type": "application/json",
-        "HTTP-Referer": location.origin,
-        "X-Title": "Proteo"
-      },
-      body: JSON.stringify({
-        model: model || DEFAULT_MODEL,
-        messages,
-        temperature: 0.35,
-        max_tokens: 4000
-      })
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error("OpenRouter " + res.status + " " + err.slice(0, 160));
-    }
-    const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content?.trim();
-    if (!content) throw new Error("Respuesta vacía");
-    return content;
-  }
-
-  async function callGoogleAI(messages, apiKey, modelId) {
-    const url =
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(modelId) +
-      ":generateContent?key=" +
-      encodeURIComponent(apiKey);
-
-    let systemText = "";
-    const contents = [];
-    for (const msg of messages) {
-      if (!msg || !msg.role) continue;
-      if (msg.role === "system") {
-        systemText += (systemText ? "\n" : "") + String(msg.content || "");
-        continue;
-      }
-      const role = msg.role === "assistant" ? "model" : "user";
-      const text = String(msg.content || "");
-      if (contents.length && contents[contents.length - 1].role === role) {
-        contents[contents.length - 1].parts[0].text += "\n" + text;
-      } else {
-        contents.push({ role: role, parts: [{ text: text }] });
-      }
-    }
-
-    const body = {
-      contents: contents,
-      generationConfig: { temperature: 0.35, maxOutputTokens: 8192 }
-    };
-    if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      const e = new Error("Google AI " + res.status + " " + err.slice(0, 160));
-      e.status = res.status;
-      e.body = err;
-      throw e;
-    }
-    const data = await res.json();
-    const content =
-      (data?.candidates?.[0]?.content?.parts || [])
-        .map((p) => p.text || "")
-        .join("")
-        .trim();
-    if (!content) throw new Error("Respuesta vacía de Gemini");
-    return content;
-  }
-
-  async function callGoogleAIWithFallback(messages, apiKey, preferredModel) {
-    const preferred = resolveByokModel(apiKey, preferredModel);
-    const queue = [preferred];
-    GOOGLE_FALLBACK_MODELS.forEach((m) => {
-      if (queue.indexOf(m) === -1) queue.push(m);
-    });
-    let lastErr = null;
-    for (let i = 0; i < queue.length; i++) {
-      try {
-        return await callGoogleAI(messages, apiKey, queue[i]);
-      } catch (err) {
-        lastErr = err;
-        const st = err.status || 0;
-        const body = String(err.body || err.message || "");
-        const busy =
-          st === 503 ||
-          st === 429 ||
-          /high demand|UNAVAILABLE|Resource exhausted|try again later/i.test(body);
-        if (busy && i < queue.length - 1) continue;
-        if (busy) {
-          throw new Error(
-            "Gemini está saturado ahora mismo (alta demanda). Espera un minuto o cambia a OpenRouter / Free."
-          );
-        }
-        throw err;
-      }
-    }
-    throw lastErr || new Error("Gemini no disponible");
-  }
-
-  async function callCustomAPI(messages, apiKey, model, baseUrl) {
-    let base = String(baseUrl || "").trim().replace(/\/$/, "");
-    if (!base) throw new Error("Falta URL custom");
-    if (!/\/chat\/completions$/i.test(base)) base += "/chat/completions";
-    const res = await fetch(base, {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + apiKey,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: model || "default",
-        messages,
-        temperature: 0.35,
-        max_tokens: 4000
-      })
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      const e = new Error("Custom " + res.status);
-      e.status = res.status;
-      e.body = err;
-      throw e;
-    }
-    const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content?.trim();
-    if (!content) throw new Error("Respuesta vacía");
-    return content;
-  }
-
-  function isBusyError(err) {
-    const st = err && err.status;
-    const body = String((err && (err.body || err.message)) || "");
-    return (
-      st === 503 ||
-      st === 429 ||
-      /high demand|UNAVAILABLE|Resource exhausted|try again later|rate limit|saturad/i.test(body)
-    );
-  }
-
-  async function callWithCascade(messages, settings) {
-    const order = [];
-    const p = settings.provider || "auto";
-    if (p === "google") order.push("google");
-    else if (p === "openrouter") order.push("openrouter");
-    else if (p === "custom") order.push("custom");
-    else if (p === "free") order.push("free");
-    else {
-      if (settings.googleKey) order.push("google");
-      if (settings.openrouterKey) order.push("openrouter");
-      if (settings.customKey && settings.customBase) order.push("custom");
-      order.push("free");
-    }
-    let lastErr = null;
-    for (const prov of order) {
-      try {
-        if (prov === "google") {
-          return await callGoogleAIWithFallback(
-            messages,
-            settings.googleKey,
-            settings.googleModel
-          );
-        }
-        if (prov === "openrouter") {
-          return await callOpenRouter(
-            messages,
-            settings.openrouterKey,
-            settings.openrouterModel
-          );
-        }
-        if (prov === "custom") {
-          return await callCustomAPI(
-            messages,
-            settings.customKey,
-            settings.customModel,
-            settings.customBase
-          );
-        }
-        if (prov === "free") return await callFreeProxy(messages);
-      } catch (err) {
-        lastErr = err;
-        if (p === "auto" && order.indexOf(prov) < order.length - 1) {
-          console.log("Proteo cascade", prov, "→ next");
-          continue;
-        }
-        if (isBusyError(err) && order.indexOf(prov) < order.length - 1) continue;
-        throw err;
-      }
-    }
-    throw lastErr || new Error("Sin proveedor");
-  }
-
-  async function callByok(messages, apiKey, model) {
-    if (effectiveProvider(apiKey, model) === "google") {
-      return callGoogleAIWithFallback(messages, apiKey, model);
-    }
-    return callOpenRouter(messages, apiKey, resolveByokModel(apiKey, model));
-  }
-
-  async function callFreeProxy(messages) {
-    const res = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages })
-    });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch (_) {
-      throw new Error("Proxy: respuesta no JSON (" + res.status + ")");
-    }
-    if (!res.ok || data.ok === false) {
-      throw new Error((data && (data.error || data.message)) || ("Proxy HTTP " + res.status));
-    }
-    const reply =
-      (data.reply && String(data.reply).trim()) ||
-      (data.content && String(data.content).trim()) ||
-      (data.choices?.[0]?.message?.content && String(data.choices[0].message.content).trim()) ||
-      "";
-    if (!reply) throw new Error("Proxy: respuesta vacía");
-    return reply;
-  }
-
   function looksLikeAgentPayload(text) {
     const s = String(text || "");
     return /"operations"\s*:|"taskSummary"\s*:|"plan"\s*:/.test(s) && s.indexOf("{") >= 0;
@@ -2396,7 +2120,9 @@ body { margin: 0; font-family: system-ui, sans-serif; }
 
     try {
       let reply;
-      reply = await callWithCascade(messages, settings);
+      reply = await window.NeptunoIA.ask(messages, settings, {
+        temperature: 0.35, maxTokens: 4000, googleMaxTokens: 8192, title: "Proteo",
+      });
 
       setProgressStage("parsing");
       updateProgressUI();
@@ -2496,7 +2222,9 @@ body { margin: 0; font-family: system-ui, sans-serif; }
       }
     } catch (err) {
       const msg = String(err.message || err);
-      const friendly = /429|Rate limit|cuota|agot|403|limit exceeded/i.test(msg)
+      const friendly = err.fromProxy
+        ? msg
+        : /429|Rate limit|cuota|agot|403|limit exceeded/i.test(msg)
         ? "Límite de API. Revisa tu clave en Ajustes de Neptuno o intenta más tarde."
         : /503|saturad|high demand|UNAVAILABLE/i.test(msg)
           ? "El modelo está saturado. Espera un momento o cambia de proveedor (Auto / OpenRouter)."
