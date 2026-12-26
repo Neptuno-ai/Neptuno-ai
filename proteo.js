@@ -6,8 +6,8 @@
   "use strict";
 
   // ─── Config ───────────────────────────────────────────────
-  const APPS_SCRIPT_URL =
-    "https://script.google.com/macros/s/AKfycby_2T7yeY9lPaaq_LgcaqauVmzO2es6mTNeW1ig8HnwodxaslOAksF3oTSfBiDcYjIv/exec";
+  const WORKER_URL = "https://neptuno-proxy.neptunodeep26.workers.dev/";
+  const APPS_SCRIPT_URL = WORKER_URL;
   const NEPTUNO_SETTINGS_KEY = "neptuno_v1";
   const PROJECT_KEY = "proteo_project_v1";
   const UNDO_KEY = "proteo_undo_v1";
@@ -2229,21 +2229,27 @@ body { margin: 0; font-family: system-ui, sans-serif; }
   }
 
   async function callFreeProxy(messages) {
-    const res = await fetch(APPS_SCRIPT_URL, {
+    const res = await fetch(WORKER_URL, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "chat",
-        messages,
-        model: FREE_MODELS[0]
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages })
     });
-    if (!res.ok) throw new Error("Proxy " + res.status);
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "Error del proxy");
-    const content = (data.content || "").trim();
-    if (!content) throw new Error("Respuesta vacía");
-    return content;
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (_) {
+      throw new Error("Proxy: respuesta no JSON (" + res.status + ")");
+    }
+    if (!res.ok || data.ok === false) {
+      throw new Error((data && (data.error || data.message)) || ("Proxy HTTP " + res.status));
+    }
+    const reply =
+      (data.reply && String(data.reply).trim()) ||
+      (data.content && String(data.content).trim()) ||
+      (data.choices?.[0]?.message?.content && String(data.choices[0].message.content).trim()) ||
+      "";
+    if (!reply) throw new Error("Proxy: respuesta vacía");
+    return reply;
   }
 
   function looksLikeAgentPayload(text) {

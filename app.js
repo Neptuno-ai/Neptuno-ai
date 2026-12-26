@@ -8,7 +8,9 @@
 
   // ─── Config ───────────────────────────────────────────────
   // Cambia esta URL por la de tu Web App publicada (termina en /exec)
-  const APPS_SCRIPT_URL = "https://neptuno-proxy.neptunodeep26.workers.dev/";
+  const WORKER_URL = "https://neptuno-proxy.neptunodeep26.workers.dev/";
+  // alias legacy
+  const APPS_SCRIPT_URL = WORKER_URL;
 
   // Supabase (solo INSERT de feedback, clave anon pública)
   const SUPABASE_URL = "https://REEMPLAZA.supabase.co";
@@ -715,55 +717,48 @@ Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. 
   }
 
   async function callFreeProxy(messages) {
-    const payload = {
-      action: "chat",
-      messages,
-      model: FREE_MODELS[0]
-    };
+    const headers = { "Content-Type": "application/json" };
+    // BYOK opcional hacia el proxy (si el usuario tiene OpenRouter y elige Free, no se manda)
+    // Solo si quisieras forzar key en header: descomenta
+    // if (state.openrouterKey) headers["X-OpenRouter-Key"] = state.openrouterKey;
 
-    const res = await fetch(APPS_SCRIPT_URL, {
+    const res = await fetch(WORKER_URL, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
+      headers,
+      body: JSON.stringify({ messages })
     });
 
-    if (!res.ok) {
-      console.log("Proxy HTTP", res.status);
-      logError("proxy", "HTTP " + res.status);
-      throw new Error("Proxy " + res.status);
-    }
-
-    let data;
+    let data = null;
     try {
       data = await res.json();
-    } catch (parseErr) {
-      console.log("Proxy non-JSON response", parseErr);
-      logError("proxy", "non-JSON response");
-      throw new Error("proxy");
+    } catch (_) {
+      logError("proxy", "non-json " + res.status);
+      throw new Error("Proxy: respuesta no JSON (" + res.status + ")");
     }
 
-    // Si el redirect devolvió solo el ping de doGet, no es una respuesta de chat
-    if (data && data.service === "neptuno-free" && data.content == null && data.ok && !data.error) {
-      console.log("Proxy returned doGet ping instead of chat result");
-      logError("proxy", "doGet ping instead of chat");
-      throw new Error("proxy-redirect");
+    if (!res.ok || data.ok === false) {
+      const msg =
+        (data && (data.error || data.message)) ||
+        ("Proxy HTTP " + res.status);
+      console.log("proxy error", res.status, data);
+      logError("proxy", res.status + " " + String(msg).slice(0, 200));
+      throw new Error(msg);
     }
 
-    if (!data.ok) {
-      console.log("Proxy error", data.error);
-      logError("proxy", data.error);
-      const msg = data.error || "proxy";
-      const err = new Error(msg);
-      err.userMessage = msg;
-      throw err;
+    const reply =
+      (data.reply && String(data.reply).trim()) ||
+      (data.content && String(data.content).trim()) ||
+      (data.choices &&
+        data.choices[0] &&
+        data.choices[0].message &&
+        String(data.choices[0].message.content || "").trim()) ||
+      "";
+
+    if (!reply) {
+      logError("proxy", "empty reply");
+      throw new Error("Proxy: respuesta vacía");
     }
-    const content = (data.content || "").trim();
-    if (!content) {
-      console.log("Proxy empty content", data);
-      logError("proxy", "empty content");
-      throw new Error("empty");
-    }
-    return content;
+    return reply;
   }
 
   async function sendMessage(text) {
