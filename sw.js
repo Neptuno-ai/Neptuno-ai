@@ -1,5 +1,5 @@
-/* Neptuno Service Worker — network-first para index, cache shell */
-const CACHE = "neptuno-shell-v2.0";
+/* Neptuno Service Worker — primero la red; la copia guardada solo sin conexión */
+const CACHE = "neptuno-shell-v2.1";
 
 const SHELL = [
   "./",
@@ -31,50 +31,25 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
+  const { request } = event;
+  // Solo archivos propios; las APIs externas van directo a la red.
+  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
-  // Nunca cachear APIs externas
-  if (
-    url.hostname.includes("script.google.com") ||
-    url.hostname.includes("openrouter.ai") ||
-    url.hostname.includes("supabase.co") ||
-    url.hostname.includes("googleapis.com") ||
-    url.hostname.includes("gstatic.com")
-  ) {
-    return; // network only
-  }
-
-  // index.html y navegación: network-first
-  if (
-    event.request.mode === "navigate" ||
-    url.pathname.endsWith("index.html") ||
-    url.pathname.endsWith("/")
-  ) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, clone));
-          return res;
-        })
-        .catch(() => caches.match(event.request).then((r) => r || caches.match("./index.html")))
-    );
-    return;
-  }
-
-  // Resto del shell: cache-first con revalidación
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetched = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200 && event.request.method === "GET") {
-            const clone = res.clone();
-            caches.open(CACHE).then((c) => c.put(event.request, clone));
-          }
-          return res;
+    // "no-cache" obliga a preguntar al servidor si el archivo cambió.
+    fetch(request, { cache: "no-cache" })
+      .then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          event.waitUntil(caches.open(CACHE).then((c) => c.put(request, clone)));
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          return request.mode === "navigate" ? caches.match("./index.html") : Response.error();
         })
-        .catch(() => cached);
-      return cached || fetched;
-    })
+      )
   );
 });
