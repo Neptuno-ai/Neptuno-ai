@@ -18,6 +18,20 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Fondo espacial (solo decoración) -->
+  <div class="space" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="stars stars-far"></div>
+    <svg class="orbits" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+      <g transform="rotate(-20 500 300)">
+        <path id="orbit-a" d="M80 300a420 170 0 1 0 840 0a420 170 0 1 0-840 0"/>
+        <path id="orbit-b" d="M-80 300a580 250 0 1 0 1160 0a580 250 0 1 0-1160 0"/>
+        <circle class="satellite" r="3"><animateMotion dur="48s" repeatCount="indefinite"><mpath href="#orbit-a"/></animateMotion></circle>
+        <circle class="satellite" r="2"><animateMotion dur="90s" repeatCount="indefinite"><mpath href="#orbit-b"/></animateMotion></circle>
+      </g>
+    </svg>
+  </div>
+
   <div class="app" id="app">
     <!-- Header -->
     <header class="header">
@@ -52,14 +66,13 @@
         <div class="messages-inner" id="messages-inner">
           <div class="welcome" id="welcome">
             <img id="welcome-logo" class="welcome-logo" src="icons/icon-dark.svg" alt="" width="96" height="96" />
-            <h1>Neptuno</h1>
+            <h1 class="brand">Neptuno<span class="splash">beta</span></h1>
             <p class="tagline">Tu espacio de <strong class="accent-word">creación</strong></p>
             <p class="tagline tagline-sub">con <strong class="accent-word">órbita</strong> propia.</p>
             <div class="quick-modes">
               <button type="button" class="mode-chip moon-chip" data-moon="triton">
                 <span class="moon-name">Tritón</span>
                 <span class="moon-label">Aprender</span>
-                <span class="soon-tag">Pronto</span>
               </button>
               <button type="button" class="mode-chip moon-chip" data-moon="proteo" data-href="proteo.html">
                 <span class="moon-name">Proteo</span>
@@ -68,7 +81,6 @@
               <button type="button" class="mode-chip moon-chip" data-moon="galatea">
                 <span class="moon-name">Galatea</span>
                 <span class="moon-label">Diseño</span>
-                <span class="soon-tag">Pronto</span>
               </button>
             </div>
           </div>
@@ -83,28 +95,28 @@
           <textarea
             id="composer-input"
             rows="1"
-            placeholder="Escribe o usa un comando…"
+            placeholder="¿Qué quieres crear hoy?"
             aria-label="Mensaje"
             enterkeyhint="send"
           ></textarea>
-          <button type="button" class="send-btn" id="send-btn" aria-label="Enviar">
-            <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-          </button>
-        </div>
-        <div class="composer-footer">
-          <div class="model-label">
-            <span class="model-dot free" id="model-dot"></span>
-            <span id="model-text">Neptuno Free · Respuesta multi-API</span>
-            <select id="provider-switch" class="provider-switch" title="Cambiar proveedor" aria-label="Proveedor de IA">
+          <div class="composer-tools">
+            <div class="model-label">
+              <span class="model-dot free" id="model-dot"></span>
+              <span id="model-text" class="hidden"></span>
+              <select id="provider-switch" class="provider-switch" title="Cambiar proveedor" aria-label="Proveedor de IA">
               <option value="auto">Auto</option>
               <option value="google">Gemini</option>
               <option value="openrouter">OpenRouter</option>
               <option value="custom">Otra API</option>
               <option value="free">Free</option>
             </select>
+            </div>
+            <button type="button" class="send-btn" id="send-btn" aria-label="Enviar">
+              <svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </button>
           </div>
-          <p class="disclaimer">Neptuno puede cometer errores. Verifica datos importantes.</p>
         </div>
+        <p class="disclaimer">Neptuno puede cometer errores. Verifica datos importantes.</p>
       </div>
     </div>
   </div>

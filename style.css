@@ -1125,5 +1125,128 @@ a {
   .history-item:hover .history-actions, .history-item:focus-within .history-actions, .history-item.pinned .history-actions { opacity: 1; }
 }
 
-/* ─── Módulos que aún no están ─── */
-.soon-tag { display: block; margin-top: 4px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); opacity: 0.8; }
+
+/* ─── Fondo espacial ─── */
+:root { --star: 226, 232, 240; --splash: #FDE047; }
+[data-theme="light"] { --star: 15, 60, 110; --splash: #B45309; }
+
+.space { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; transition: opacity 600ms ease;
+  background: radial-gradient(ellipse at 50% 115%, var(--accent-muted), transparent 65%); }
+.stars { position: absolute; inset: 0; background-size: 500px 500px; animation: twinkle 7s ease-in-out infinite alternate;
+  background-image:
+    radial-gradient(1.6px 1.6px at 170px 490px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 82px 207px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 338px 29px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 42px 425px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 279px 53px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 192px 303px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 34px 470px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 264px 114px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 24px 49px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 227px 219px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 40px 128px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 51px 287px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 222px 35px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 428px 294px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 68px 490px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 119px 327px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 326px 303px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 490px 36px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 300px 304px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 208px 30px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 118px 28px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 290px 444px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 73px 153px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 219px 78px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 281px 65px, rgba(var(--star), 0.8), transparent),
+    radial-gradient(1.6px 1.6px at 297px 162px, rgba(var(--star), 0.8), transparent); }
+.stars-far { animation-duration: 11s; animation-delay: -5s;
+  background-image:
+    radial-gradient(1px 1px at 291px 422px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 354px 97px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 57px 302px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 297px 332px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 101px 195px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 54px 285px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 369px 37px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 293px 35px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 321px 110px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 259px 353px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 277px 223px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 402px 165px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 243px 304px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 477px 237px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 190px 158px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 132px 411px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 97px 362px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 404px 129px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 46px 299px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 158px 273px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 258px 453px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 180px 378px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 234px 152px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 316px 42px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 65px 267px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 219px 89px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 392px 180px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 82px 482px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 255px 220px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 25px 347px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 44px 396px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 290px 298px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 409px 453px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 423px 165px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 179px 360px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 184px 309px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 259px 301px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 413px 238px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 40px 435px, rgba(var(--star), 0.55), transparent),
+    radial-gradient(1px 1px at 52px 488px, rgba(var(--star), 0.55), transparent); }
+.orbits { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.orbits path { stroke: rgba(var(--star), 0.09); stroke-width: 1; }
+.satellite { fill: var(--accent); opacity: 0.8; }
+/* Con mensajes en pantalla el fondo se atenúa para leer bien. */
+body:has(.messages-inner:not(.is-empty)) .space { opacity: 0.35; }
+
+.app { position: relative; z-index: 1; }
+.header, .composer-wrap { background: transparent; }
+
+/* ─── Inicio: saludo y caja de texto centrados ─── */
+.app:has(.messages-inner.is-empty) .main { flex: 0 1 auto; margin-top: auto; }
+.app:has(.messages-inner.is-empty) .messages { flex: 0 1 auto; }
+.app:has(.messages-inner.is-empty) .messages-inner { min-height: 0; }
+.app:has(.messages-inner.is-empty) .composer-wrap { margin-bottom: auto; }
+.app:has(.messages-inner.is-empty) .composer { max-width: 640px; }
+
+/* ─── Caja de texto ─── */
+.composer-row { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 12px 10px 16px; border-radius: 22px;
+  border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); transition: border-color var(--transition-state), box-shadow var(--transition-state); }
+.composer-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-muted), 0 10px 30px rgba(0, 0, 0, 0.18); }
+.composer textarea { flex: none; width: 100%; }
+.composer-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.model-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.composer-tools .provider-switch { margin-left: 0; border: 1px solid var(--border); border-radius: 999px; background: transparent; }
+.composer-tools .provider-switch option { background: var(--surface); }
+.send-btn { width: 36px; height: 36px; border-radius: 50%; }
+.disclaimer { text-align: center; font-size: 11px; color: var(--text-muted); }
+
+/* ─── "beta" en diagonal ─── */
+.welcome .brand { position: relative; font-size: 34px; }
+.splash { position: absolute; left: 100%; top: -6px; margin-left: -10px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--splash);
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.35); transform: rotate(-18deg); animation: splash 900ms ease-in-out infinite alternate; }
+
+/* ─── Animaciones ─── */
+.welcome > * { animation: rise 500ms ease both; }
+.welcome > :nth-child(2) { animation-delay: 70ms; }
+.welcome > :nth-child(3) { animation-delay: 140ms; }
+.welcome > :nth-child(4) { animation-delay: 190ms; }
+.welcome > :nth-child(5) { animation-delay: 260ms; }
+.welcome-logo { animation: rise 500ms ease both, float 6s ease-in-out 600ms infinite; }
+.moon-chip { border: 1px solid var(--border); transition: transform 180ms ease, border-color 180ms ease, background 180ms ease; }
+.moon-chip:hover, .moon-chip:focus-visible { transform: translateY(-4px); border-color: var(--accent); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes float { 50% { transform: translateY(-7px); } }
+@keyframes twinkle { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes splash { to { transform: rotate(-18deg) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .satellite { display: none; } }
