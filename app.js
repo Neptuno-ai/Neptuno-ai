@@ -9,10 +9,8 @@
   // ─── Config ───────────────────────────────────────────────
   const { DEFAULT_OPENROUTER_MODEL: DEFAULT_MODEL_BYOK, DEFAULT_GOOGLE_MODEL: DEFAULT_MODEL_GOOGLE } = window.NeptunoIA;
 
-  // Supabase (solo INSERT de feedback, clave anon pública)
-  const SUPABASE_URL = "https://REEMPLAZA.supabase.co";
-  const SUPABASE_ANON_KEY = "REEMPLAZA_ANON_KEY";
-  const SUPABASE_FEEDBACK_TABLE = "feedback";
+  // Apps Script que guarda el feedback en Google Sheets (ver feedback.gs).
+  const FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbwJ77mI4ke-CEx-CocxWQy8GDz6OA-UBg_ZwdOkwIt4wjMnovx4t3HcOxYLVqwh7QMpRg/exec";
 
   const STORAGE_KEY = "neptuno_v1";
   const HISTORY_KEY = "neptuno_history_v1";
@@ -701,34 +699,26 @@ Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. 
       return;
     }
 
-    const payload = {
-      message: text,
-      user_agent: navigator.userAgent.slice(0, 200),
-      created_at: new Date().toISOString(),
-      source: "neptuno-pwa"
-    };
-
+    closeFeedback();
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_FEEDBACK_TABLE}`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      closeFeedback();
+      await postFeedback({ message: text });
       showToast("Gracias por el feedback");
     } catch (e) {
-      // Cola local
-      queueFeedback(payload);
-      closeFeedback();
+      logError("feedback", e);
+      queueFeedback({ message: text });
       showToast("Guardado en cola (se reintentará)");
     }
+  }
+
+  // text/plain evita la consulta previa de CORS, que Apps Script no admite.
+  async function postFeedback(payload) {
+    const res = await fetch(FEEDBACK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const answer = await res.text();
+    if (!res.ok || answer !== "ok") throw new Error("Feedback HTTP " + res.status);
   }
 
   function queueFeedback(payload) {
@@ -751,17 +741,7 @@ Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. 
     const remaining = [];
     for (const item of q) {
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/${SUPABASE_FEEDBACK_TABLE}`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": "application/json",
-            Prefer: "return=minimal"
-          },
-          body: JSON.stringify(item)
-        });
-        if (!res.ok) remaining.push(item);
+        await postFeedback(item);
       } catch {
         remaining.push(item);
       }
