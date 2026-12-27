@@ -12,9 +12,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.css" />
   <link rel="stylesheet" href="proteo.css" />
+  <link rel="stylesheet" href="fondo.css" />
 </head>
 <body>
+  <!-- Fondo espacial (solo decoración) -->
+  <div class="space" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="stars stars-far"></div>
+    <div class="orbit orbit-a"><div class="spin"><span class="satellite"></span></div></div>
+    <div class="orbit orbit-b"><div class="spin"><span class="satellite"></span></div></div>
+  </div>
+
   <div class="app" id="app">
     <header class="header">
       <div class="header-brand">
@@ -33,6 +44,7 @@
         <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-files" title="Árbol de archivos">Árbol</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-preview" title="Vista previa">Preview</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-chat" title="Chat">Chat</button>
+        <button type="button" class="icon-btn help-btn" id="btn-help" title="Cómo usar Proteo" aria-label="Cómo usar Proteo">?</button>
         <button type="button" class="icon-btn" id="btn-theme" title="Tema" aria-label="Cambiar tema">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         </button>
@@ -47,15 +59,13 @@
       <aside class="panel panel-files">
         <div class="panel-head">
           <h2 class="sr-only">Proyecto</h2>
+          <button type="button" class="btn btn-primary btn-sm new-project" id="btn-new-project">+ Nuevo proyecto</button>
           <div class="panel-tools">
             <button type="button" class="icon-btn" id="btn-new-file" title="Nuevo archivo">
               <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
             </button>
             <button type="button" class="icon-btn" id="btn-new-folder" title="Nueva carpeta">
               <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            </button>
-            <button type="button" class="icon-btn" id="btn-template" title="Plantilla Hola mundo">
-              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             </button>
             <button type="button" class="icon-btn" id="btn-template-empty" title="Sitio vacío">
               <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
@@ -173,7 +183,7 @@
   <div class="ctx-menu" id="ctx-menu" role="menu">
     <button type="button" class="ctx-item" data-action="new-file">Nuevo archivo</button>
     <button type="button" class="ctx-item" data-action="new-folder">Nueva carpeta</button>
-    <button type="button" class="ctx-item" data-action="template">Plantilla Hola mundo</button>
+    <button type="button" class="ctx-item" data-action="template">Nuevo proyecto</button>
     <button type="button" class="ctx-item" data-action="template-empty">Sitio vacío</button>
     <button type="button" class="ctx-item" data-action="rename">Renombrar</button>
     <button type="button" class="ctx-item danger" data-action="delete">Eliminar</button>
@@ -221,7 +231,20 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/xml-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/html-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/css-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/javascript-hint.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/acorn@8.14.0/dist/acorn.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/csslint@1.0.5/dist/csslint.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmlhint@1.1.4/dist/htmlhint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.js"></script>
+  <script src="sugerencias.js"></script>
+  <script src="errores.js"></script>
+  <script src="proyectos.js"></script>
   <script src="ia.js"></script>
   <script src="proteo.js"></script>
+  <script src="guia.js"></script>
 </body>
 </html>

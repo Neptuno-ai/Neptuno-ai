@@ -20,6 +20,11 @@ App web ligera (HTML, CSS y JavaScript, sin frameworks) con herramientas potenci
 | `index.html`, `style.css`, `app.js` | Chat |
 | `proteo.html`, `proteo.css`, `proteo.js` | Editor de código |
 | `panel.html`, `panel.css`, `panel.js` | Panel de ajustes y guías |
+| `fondo.css` | Fondo de estrellas, compartido |
+| `sugerencias.js` | Autocompletado del editor |
+| `errores.js` | Aviso de errores en el editor |
+| `proyectos.js` | Tipos de proyecto y sus reglas |
+| `guia.js` | Bienvenida, recorrido y proyecto nuevo |
 | `ia.js` | Conexión con las IA (la usan el chat y Proteo) |
 | `sw.js`, `manifest.json`, `icons/` | App instalable y uso sin conexión |
 | `cloudflare-worker.js` | Proxy del modo Free (se pega en Cloudflare) |

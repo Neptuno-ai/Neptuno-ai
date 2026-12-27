@@ -1126,95 +1126,6 @@ a {
 }
 
 
-/* ─── Fondo espacial ─── */
-:root { --star: 226, 232, 240; }
-[data-theme="light"] { --star: 15, 60, 110; }
-
-.space { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; transition: opacity 600ms ease;
-  background: radial-gradient(ellipse at 50% 115%, var(--accent-muted), transparent 65%); }
-.stars { will-change: opacity; position: absolute; inset: 0; background-size: 500px 500px; animation: twinkle 7s ease-in-out infinite alternate;
-  background-image:
-    radial-gradient(1.6px 1.6px at 170px 490px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 82px 207px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 338px 29px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 42px 425px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 279px 53px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 192px 303px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 34px 470px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 264px 114px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 24px 49px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 227px 219px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 40px 128px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 51px 287px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 222px 35px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 428px 294px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 68px 490px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 119px 327px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 326px 303px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 490px 36px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 300px 304px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 208px 30px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 118px 28px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 290px 444px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 73px 153px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 219px 78px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 281px 65px, rgba(var(--star), 0.8), transparent),
-    radial-gradient(1.6px 1.6px at 297px 162px, rgba(var(--star), 0.8), transparent); }
-.stars-far { animation-duration: 11s; animation-delay: -5s;
-  background-image:
-    radial-gradient(1px 1px at 291px 422px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 354px 97px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 57px 302px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 297px 332px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 101px 195px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 54px 285px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 369px 37px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 293px 35px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 321px 110px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 259px 353px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 277px 223px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 402px 165px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 243px 304px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 477px 237px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 190px 158px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 132px 411px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 97px 362px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 404px 129px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 46px 299px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 158px 273px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 258px 453px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 180px 378px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 234px 152px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 316px 42px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 65px 267px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 219px 89px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 392px 180px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 82px 482px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 255px 220px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 25px 347px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 44px 396px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 290px 298px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 409px 453px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 423px 165px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 179px 360px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 184px 309px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 259px 301px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 413px 238px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 40px 435px, rgba(var(--star), 0.55), transparent),
-    radial-gradient(1px 1px at 52px 488px, rgba(var(--star), 0.55), transparent); }
-/* Órbitas: un círculo aplastado. Solo se anima "transform", que mueve la
-   tarjeta gráfica sin redibujar el fondo. --k es cuánto se aplasta. */
-.orbit { --k: 0.42; position: absolute; left: 50%; top: 50%; width: var(--size); height: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); border: 1px solid rgba(var(--star), 0.11); border-radius: 50%;
-  transform: rotate(-20deg) scaleY(var(--k)); }
-.orbit-a { --size: max(84vw, 560px); --time: 28s; }
-.orbit-b { --size: max(116vw, 780px); --time: 50s; }
-.spin { position: absolute; inset: 0; animation: orbit var(--time) linear infinite; will-change: transform; }
-/* El punto deshace el giro y el aplastado para verse redondo. */
-.satellite { position: absolute; left: calc(50% - 3px); top: -3px; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--accent); animation: unorbit var(--time) linear infinite; will-change: transform; }
-@keyframes orbit { to { transform: rotate(360deg); } }
-@keyframes unorbit { from { transform: rotate(0deg) scaleY(2.381); } to { transform: rotate(-360deg) scaleY(2.381); } }
 /* Con mensajes en pantalla el fondo se atenúa para leer bien. */
 body:has(.messages-inner:not(.is-empty)) .space { opacity: 0.35; }
 
@@ -1257,11 +1168,6 @@ body:has(.messages-inner:not(.is-empty)) .space { opacity: 0.35; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes float { 50% { transform: translateY(-7px); } }
-@keyframes twinkle { from { opacity: 0.45; } to { opacity: 1; } }
 @keyframes splash { to { transform: rotate(-18deg) scale(1.1); } }
 /* Respuesta inmediata al tocar (sin espera de doble toque). */
 button, select, textarea, .history-item { touch-action: manipulation; }
-@media (prefers-reduced-motion: reduce) { .satellite { display: none; } }
-
-/* Fondo sólido (se elige en Ajustes) */
-[data-bg="solid"] .space { display: none; }

@@ -224,6 +224,12 @@ En fase "revisar": solo parches puntuales (etiquetas, enlaces, errores claros).`
   }
 
   function applyTheme(theme) {
+    // Fondo elegido en Ajustes.
+    let background = "dynamic";
+    try {
+      background = JSON.parse(localStorage.getItem(NEPTUNO_SETTINGS_KEY) || "{}").background || background;
+    } catch (_) {}
+    document.documentElement.setAttribute("data-bg", background === "solid" ? "solid" : "dynamic");
     document.documentElement.setAttribute("data-theme", theme === "light" ? "light" : "dark");
     const logo = $("#header-logo");
     if (logo) {
@@ -414,8 +420,13 @@ body { margin: 0; font-family: system-ui, sans-serif; }
   function loadProjectRules() {
     const names = ["PROTEO.md", "proteo.md", "contexto.json", "CONTEXTO.json", "contexto.md"];
     const files = Object.values(project.nodes).filter((n) => n.type === "file");
+    // Primero el .md de la carpeta del archivo abierto, para no mezclar proyectos.
+    const active = project.nodes[project.activeFileId];
+    const folder = active ? active.parentId || null : null;
+    const near = files.filter((n) => (n.parentId || null) === folder);
     for (const name of names) {
-      const node = files.find((n) => n.name === name || pathOf(n.id) === name);
+      const node = near.find((n) => n.name === name) ||
+        files.find((n) => pathOf(n.id) === name);
       if (node) {
         return {
           path: pathOf(node.id),
@@ -641,6 +652,8 @@ body { margin: 0; font-family: system-ui, sans-serif; }
       autoCloseTags: true,
       matchBrackets: true
     });
+    window.activarSugerencias(cm);
+    window.activarErrores(cm);
     cm.on("change", () => {
       if (suppressChange) return;
       const id = project.activeFileId;
@@ -780,6 +793,22 @@ body { margin: 0; font-family: system-ui, sans-serif; }
       toast("Plantilla Hola mundo creada");
     }
   }
+
+  // Lo que usa guia.js.
+  window.Proteo = {
+    toast,
+    createProject(title, files) {
+      let name = title.replace(/[\\/]/g, "-");
+      const taken = new Set(Object.values(project.nodes).map((n) => n.name));
+      for (let i = 2; taken.has(name); i++) name = title.replace(/[\\/]/g, "-") + " " + i;
+      const folderId = createFolder(null, name);
+      const ids = Object.entries(files).map(([file, content]) => createFile(folderId, file, content));
+      saveProject();
+      renderTree();
+      openFile(ids[0]); // index.html
+      toast("Proyecto creado");
+    }
+  };
 
   function deleteNode(id) {
     const node = project.nodes[id];
@@ -2343,7 +2372,7 @@ body { margin: 0; font-family: system-ui, sans-serif; }
       if (!name) return;
       createFolder(parentForNew(), name);
     });
-    $("#btn-template").addEventListener("click", () => createTemplate(parentForNew(), "hello"));
+    $("#btn-new-project").addEventListener("click", () => window.Proteo.newProject());
     const btnEmpty = $("#btn-template-empty");
     if (btnEmpty) btnEmpty.addEventListener("click", () => createTemplate(parentForNew(), "empty"));
     $("#btn-export-project").addEventListener("click", exportProject);
@@ -2545,7 +2574,7 @@ body { margin: 0; font-family: system-ui, sans-serif; }
       } else if (action === "new-folder") {
         const name = await promptModal("Nueva carpeta", "", "carpeta");
         if (name) createFolder(parent, name);
-      } else if (action === "template") createTemplate(parent, "hello");
+      } else if (action === "template") window.Proteo.newProject();
       else if (action === "template-empty") createTemplate(parent, "empty");
       else if (action === "rename" && target) {
         const n = project.nodes[target];

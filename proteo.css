@@ -1033,3 +1033,55 @@ button { cursor: pointer; border: none; background: none; }
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ─── Fondo dinámico, muy tenue para no distraer del código ─── */
+.app { position: relative; z-index: 1; }
+.space { opacity: 0.5; }
+[data-bg="dynamic"] .header,
+[data-bg="dynamic"] .panel,
+[data-bg="dynamic"] .center-col,
+[data-bg="dynamic"] .editor-wrap,
+[data-bg="dynamic"] .cm-host .CodeMirror,
+[data-bg="dynamic"] .cm-host .CodeMirror-gutters { background: transparent !important; }
+
+/* ─── Lista de sugerencias ─── */
+.CodeMirror-hints { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px; font-family: var(--font-code); font-size: 12px; z-index: 50; }
+.CodeMirror-hint { color: var(--text); padding: 4px 8px; border-radius: 6px; }
+li.CodeMirror-hint-active { background: var(--accent); color: #0B1220; }
+
+/* ─── Proyecto nuevo, bienvenida y recorrido ─── */
+.new-project { flex: 1 0 100%; }
+.panel-files .panel-head { flex-wrap: wrap; }
+.help-btn { font-weight: 700; font-size: 15px; }
+.guide-bg { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.65); }
+.guide-card { width: min(520px, 100%); max-height: 100%; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; line-height: 1.55; }
+.guide-card h2 { font-size: 19px; margin-bottom: 10px; }
+.guide-card p { color: var(--text-secondary); margin-bottom: 8px; }
+.guide-card ol { padding-left: 20px; }
+.guide-card label { display: block; margin: 10px 0 4px; font-weight: 500; }
+.guide-card input[type="text"], .guide-card textarea { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--background); color: var(--text); font-size: 16px; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.guide-card .guide-option { display: grid; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.guide-option input { position: absolute; opacity: 0; }
+.guide-option span { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.guide-option:has(input:checked) { border-color: var(--accent); background: var(--accent-muted); }
+.guide-option:focus-within { outline: 2px solid var(--accent); }
+.guide-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; }
+.tour { position: fixed; inset: 0; z-index: 100; }
+.tour-spot { position: fixed; border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6); transition: all 180ms ease; }
+.tour-tip { position: fixed; width: min(300px, calc(100vw - 16px)); background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 14px; line-height: 1.5; }
+.tour-tip h3 { font-size: 15px; margin-bottom: 4px; }
+.tour-tip p { color: var(--text-secondary); }
+.tour-tip span { margin-right: auto; font-size: 12px; color: var(--text-muted); }
+
+/* ─── Errores ─── */
+.error-badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--danger); background: rgba(248, 113, 113, 0.14); cursor: pointer; white-space: nowrap; }
+.error-badge[hidden] { display: none; }
+.cm-host .CodeMirror-lint-markers { width: 16px; }
+.CodeMirror-lint-tooltip { z-index: 120; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+/* Teléfono: la barra superior baja a dos filas en vez de cortarse */
+@media (max-width: 600px) {
+  .header { height: auto; flex-wrap: wrap; gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+  .header-actions { flex-wrap: wrap; width: 100%; }
+}
