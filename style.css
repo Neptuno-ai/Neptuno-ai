@@ -1108,3 +1108,22 @@ a {
   outline: none;
   color: var(--accent, #38BDF8);
 }
+
+/* ─── Historial: fijar, renombrar y borrar ─── */
+.history-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.history-item-text { min-width: 0; flex: 1; }
+.history-item.pinned .history-item-title { color: var(--accent); }
+.history-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.history-btn { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.history-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.history-btn:hover, .history-btn:focus-visible { background: var(--accent-muted); color: var(--accent); }
+.history-btn-remove:hover, .history-btn-remove:focus-visible { color: var(--danger); }
+.history-item.pinned .history-btn-pin { color: var(--accent); }
+/* En PC las acciones aparecen al pasar el cursor; en teléfono siempre se ven. */
+@media (hover: hover) {
+  .history-actions { opacity: 0; }
+  .history-item:hover .history-actions, .history-item:focus-within .history-actions, .history-item.pinned .history-actions { opacity: 1; }
+}
+
+/* ─── Módulos que aún no están ─── */
+.soon-tag { display: block; margin-top: 4px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); opacity: 0.8; }

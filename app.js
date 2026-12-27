@@ -18,10 +18,10 @@
   const ERROR_LOG_KEY = "neptuno_error_log_v1";
   const ERROR_LOG_MAX = 40;
 
-  // Identidad Neptuno (BYOK y Free). El proxy Apps Script también lo inyecta.
+  // Identidad Neptuno (BYOK y Free).
   const SYSTEM_PROMPT = `Eres Neptuno, un asistente creado por Lenin que forma parte de un ecosistema de herramientas junto a Tritón (aprender), Proteo (código) y Galatea (diseño).
 
-Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. Trata al usuario como alguien capaz de crear y entender cosas por su cuenta: ve al punto, explica lo justo y da respuestas prácticas. Si te preguntan quién eres, responde con naturalidad en primera persona como Neptuno.`;
+Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos regionales), de forma directa y sobria, sin emojis ni relleno corporativo. Trata al usuario como alguien capaz de crear y entender cosas por su cuenta: ve al punto, explica lo justo y da respuestas prácticas. Si te preguntan quién eres, responde con naturalidad en primera persona como Neptuno.`;
 
 
   // ─── State ────────────────────────────────────────────────
@@ -125,7 +125,8 @@ Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. 
       }
       const hist = localStorage.getItem(HISTORY_KEY);
       if (hist) {
-        state.conversations = JSON.parse(hist);
+        // Las conversaciones vacías no se conservan.
+        state.conversations = JSON.parse(hist).filter((c) => c.messages && c.messages.length);
       }
     } catch (e) {
       console.warn("No se pudo cargar estado local", e);
@@ -155,11 +156,9 @@ Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. 
   }
 
   function saveHistory() {
-    // Limitar a las últimas 40 conversaciones
+    // Se guardan 40 conversaciones; las fijadas van primero y no se descartan antes.
     if (state.conversations.length > 40) {
-      state.conversations = state.conversations
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, 40);
+      state.conversations = sortedConversations().slice(0, 40);
     }
     localStorage.setItem(HISTORY_KEY, JSON.stringify(state.conversations));
   }
@@ -537,37 +536,98 @@ Habla en español natural, directo y sobrio, sin emojis ni relleno corporativo. 
   }
 
   // ─── History panel ────────────────────────────────────────
+  function sortedConversations() {
+    return state.conversations
+      .slice()
+      .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt);
+  }
+
+  const HISTORY_ICONS = {
+    pin: '<path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3z"/>',
+    rename: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    remove: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'
+  };
+
+  function historyButton(icon, label, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "history-btn history-btn-" + icon;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.innerHTML = `<svg viewBox="0 0 24 24">${HISTORY_ICONS[icon]}</svg>`;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      onClick();
+    });
+    return btn;
+  }
+
+  function togglePin(c) {
+    c.pinned = !c.pinned;
+    saveHistory();
+    renderHistoryList();
+  }
+
+  function renameConversation(c) {
+    const title = (prompt("Nuevo nombre del chat:", c.title) || "").trim();
+    if (!title) return;
+    c.title = title.slice(0, 60);
+    saveHistory();
+    renderHistoryList();
+  }
+
+  function deleteConversation(c) {
+    if (!confirm(`¿Borrar el chat "${c.title}"?`)) return;
+    state.conversations = state.conversations.filter((x) => x.id !== c.id);
+    if (state.currentId === c.id) {
+      state.currentId = null;
+      renderMessages();
+    }
+    saveHistory();
+    renderHistoryList();
+  }
+
   function renderHistoryList() {
     const list = el.historyList;
     list.innerHTML = "";
     if (state.conversations.length === 0) {
-      list.innerHTML = `<div class="history-empty">Aún no hay conversaciones.<br>Escribe algo o pulsa + para empezar.</div>`;
+      list.innerHTML = `<div class="history-empty">Aún no hay conversaciones.<br>Escribe algo para empezar.</div>`;
       return;
     }
-    state.conversations
-      .slice()
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .forEach((c) => {
-        const item = document.createElement("div");
-        item.className = "history-item" + (c.id === state.currentId ? " active" : "");
-        const date = new Date(c.updatedAt).toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit"
-        });
-        item.innerHTML = `<div><div class="history-item-title">${escapeHtml(c.title)}</div><div class="history-item-date">${date}</div></div>`;
-        item.addEventListener("click", () => {
-          state.currentId = c.id;
-          renderMessages();
-          closePanels();
-        });
-        list.appendChild(item);
+    sortedConversations().forEach((c) => {
+      const item = document.createElement("div");
+      item.className = "history-item" + (c.id === state.currentId ? " active" : "") + (c.pinned ? " pinned" : "");
+      const date = new Date(c.updatedAt).toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
       });
+      item.innerHTML = `<div class="history-item-text"><div class="history-item-title">${escapeHtml(c.title)}</div><div class="history-item-date">${date}</div></div>`;
+      item.addEventListener("click", () => {
+        if (state.isStreaming) return;
+        state.currentId = c.id;
+        renderMessages();
+        closePanels();
+      });
+      const actions = document.createElement("div");
+      actions.className = "history-actions";
+      actions.append(
+        historyButton("pin", c.pinned ? "Desfijar" : "Fijar", () => togglePin(c)),
+        historyButton("rename", "Renombrar", () => renameConversation(c)),
+        historyButton("remove", "Borrar", () => {
+          if (!state.isStreaming) deleteConversation(c);
+        })
+      );
+      item.appendChild(actions);
+      list.appendChild(item);
+    });
   }
 
+  // La conversación se crea al enviar el primer mensaje, no antes.
   function newChat() {
-    createConversation();
+    if (state.isStreaming) return;
+    state.currentId = null;
     renderMessages();
     renderHistoryList();
     closePanels();
