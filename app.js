@@ -82,7 +82,6 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
     headerStatus: $("#header-status"),
     overlay: $("#overlay"),
     historyPanel: $("#history-panel"),
-    settingsPanel: $("#settings-panel"),
     historyList: $("#history-list"),
     feedbackModal: $("#feedback-modal"),
     toast: $("#toast")
@@ -95,6 +94,9 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
       if (raw) {
         const saved = JSON.parse(raw);
         state.theme = saved.theme || "dark";
+        state.background = saved.background || "dynamic";
+        state.userName = saved.userName || "";
+        state.instructions = saved.instructions || "";
         state.googleKey = saved.googleKey || "";
         state.openrouterKey = saved.openrouterKey || "";
         state.customKey = saved.customKey || "";
@@ -139,6 +141,8 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
+        // Se conservan los ajustes que solo cambia el panel (fondo, nombre…).
+        ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"),
         theme: state.theme,
         provider: state.provider,
         googleKey: state.googleKey,
@@ -165,6 +169,8 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
 
   // ─── Theme ────────────────────────────────────────────────
   function applyTheme() {
+    document.documentElement.setAttribute("data-bg", state.background === "solid" ? "solid" : "dynamic");
+    if (state.userName) el.composer.placeholder = `¿Qué quieres crear hoy, ${state.userName}?`;
     document.documentElement.setAttribute("data-theme", state.theme === "light" ? "light" : "dark");
     const logo = $("#header-logo");
     if (logo) {
@@ -203,24 +209,6 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
     } else {
       el.modelDot.classList.remove("free");
     }
-  }
-
-  function syncSettingsFieldsVisibility() {
-    const p = ($("#setting-provider") && $("#setting-provider").value) || state.provider;
-    const showG = p === "google" || p === "auto";
-    const showO = p === "openrouter" || p === "auto";
-    const showC = p === "custom" || p === "auto";
-    const set = (id, on) => {
-      const elx = $(id);
-      if (elx) elx.style.display = on ? "" : "none";
-    };
-    set("#field-google-key", showG);
-    set("#field-google-model", showG);
-    set("#field-or-key", showO);
-    set("#field-or-model", showO);
-    set("#field-custom-base", showC);
-    set("#field-custom-key", showC);
-    set("#field-custom-model", showC);
   }
 
   // ─── Conversation helpers ─────────────────────────────────
@@ -429,7 +417,10 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
     }));
 
     // Identidad Neptuno primero (funciona en BYOK y Free)
-    apiMessages.unshift({ role: "system", content: SYSTEM_PROMPT });
+    let system = SYSTEM_PROMPT;
+    if (state.userName) system += `\n\nEl usuario se llama ${state.userName}.`;
+    if (state.instructions) system += `\n\nAsí quiere que le respondas: ${state.instructions}`;
+    apiMessages.unshift({ role: "system", content: system });
 
     // System extra de comandos (/explain, /refactor, …)
     const systemExtra = detectCommandSystem(text);
@@ -643,103 +634,6 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
   function closePanels() {
     el.overlay.classList.remove("open");
     el.historyPanel.classList.remove("open");
-    el.settingsPanel.classList.remove("open");
-  }
-
-  // ─── Settings ─────────────────────────────────────────────
-  function openSettings() {
-    const sp = $("#setting-provider");
-    if (sp) sp.value = state.provider || "free";
-    const gk = $("#setting-google-key");
-    if (gk) gk.value = state.googleKey || "";
-    const gm = $("#setting-google-model");
-    if (gm) {
-      gm.value = state.googleModel || DEFAULT_MODEL_GOOGLE;
-      // si el valor no está en el select, añadir option
-      if (![...gm.options].some((o) => o.value === gm.value)) {
-        const opt = document.createElement("option");
-        opt.value = gm.value;
-        opt.textContent = gm.value;
-        gm.appendChild(opt);
-      }
-    }
-    const ok = $("#setting-or-key");
-    if (ok) ok.value = state.openrouterKey || "";
-    const om = $("#setting-or-model");
-    if (om) om.value = state.openrouterModel || DEFAULT_MODEL_BYOK;
-    const cb = $("#setting-custom-base");
-    if (cb) cb.value = state.customBase || "";
-    const ck = $("#setting-custom-key");
-    if (ck) ck.value = state.customKey || "";
-    const cm = $("#setting-custom-model");
-    if (cm) cm.value = state.customModel || "";
-    $("#setting-theme").value = state.theme;
-    syncSettingsFieldsVisibility();
-    openPanel(el.settingsPanel);
-  }
-
-  function saveSettingsFromForm() {
-    const sp = $("#setting-provider");
-    state.provider = (sp && sp.value) || "auto";
-    const gk = $("#setting-google-key");
-    const gm = $("#setting-google-model");
-    const ok = $("#setting-or-key");
-    const om = $("#setting-or-model");
-    const cb = $("#setting-custom-base");
-    const ck = $("#setting-custom-key");
-    const cm = $("#setting-custom-model");
-    if (gk) state.googleKey = gk.value.trim();
-    if (gm) state.googleModel = gm.value.trim() || DEFAULT_MODEL_GOOGLE;
-    if (ok) state.openrouterKey = ok.value.trim();
-    if (om) state.openrouterModel = om.value.trim() || DEFAULT_MODEL_BYOK;
-    if (cb) state.customBase = cb.value.trim();
-    if (ck) state.customKey = ck.value.trim();
-    if (cm) state.customModel = cm.value.trim();
-    state.theme = $("#setting-theme").value;
-    saveSettings();
-    applyTheme();
-    updateStatusUI();
-    closePanels();
-    showToast("Ajustes guardados");
-  }
-
-  // ─── Export / Import ──────────────────────────────────────
-  function exportHistory() {
-    const data = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      conversations: state.conversations
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `neptuno-historial-${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("Historial exportado");
-  }
-
-  function importHistory(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        if (Array.isArray(data.conversations)) {
-          state.conversations = data.conversations;
-          state.currentId = state.conversations[0]?.id || null;
-          saveHistory();
-          renderHistoryList();
-          renderMessages();
-          showToast("Historial importado");
-        } else {
-          showToast("Archivo no válido");
-        }
-      } catch {
-        showToast("Error al leer el JSON");
-      }
-    };
-    reader.readAsText(file);
   }
 
   // ─── Feedback ─────────────────────────────────────────────
@@ -831,65 +725,6 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
     } catch (_) {}
   }
 
-  function getErrorLogs() {
-    try {
-      const list = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) || "[]");
-      return Array.isArray(list) ? list : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function formatErrorLogs() {
-    const list = getErrorLogs();
-    if (!list.length) return "";
-    return list
-      .map((e) => `[${e.ts}] ${e.source}: ${e.detail}`)
-      .join("\n");
-  }
-
-  function refreshErrorLogView() {
-    const ta = $("#error-log-view");
-    if (!ta) return;
-    const text = formatErrorLogs();
-    ta.value = text || "";
-    ta.placeholder = text ? "" : "Sin errores registrados";
-  }
-
-  function clearErrorLogs() {
-    localStorage.removeItem(ERROR_LOG_KEY);
-    refreshErrorLogView();
-    showToast("Logs borrados");
-  }
-
-  function copyErrorLogs() {
-    const text = formatErrorLogs();
-    if (!text) {
-      showToast("No hay logs");
-      return;
-    }
-    navigator.clipboard.writeText(text).then(
-      () => showToast("Logs copiados"),
-      () => showToast("No se pudo copiar")
-    );
-  }
-
-  function exportErrorLogs() {
-    const text = formatErrorLogs();
-    if (!text) {
-      showToast("No hay logs");
-      return;
-    }
-    const blob = new Blob([text], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `neptuno-logs-${Date.now()}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast("Logs exportados");
-  }
-
   function showToast(msg) {
     el.toast.textContent = msg;
     el.toast.classList.add("show");
@@ -922,38 +757,23 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
       openPanel(el.historyPanel);
     });
 
-    $("#btn-settings").addEventListener("click", openSettings);
+    $("#btn-settings").addEventListener("click", () => (location.href = "panel.html"));
     $("#btn-new-chat").addEventListener("click", newChat);
     $("#btn-feedback").addEventListener("click", openFeedback);
 
     el.overlay.addEventListener("click", closePanels);
     $$(".panel-close").forEach((b) => b.addEventListener("click", closePanels));
 
-    $("#btn-save-settings").addEventListener("click", saveSettingsFromForm);
-    const settingProv = $("#setting-provider");
-    if (settingProv) {
-      settingProv.addEventListener("change", syncSettingsFieldsVisibility);
-    }
     const providerSwitch = $("#provider-switch");
     if (providerSwitch) {
       providerSwitch.addEventListener("change", () => {
         const v = providerSwitch.value;
-        if (v === "google" && !state.googleKey) {
-          showToast("Falta la clave de Google en Ajustes");
-          openSettings();
-          providerSwitch.value = state.provider;
-          return;
-        }
-        if (v === "openrouter" && !state.openrouterKey) {
-          showToast("Falta la clave de OpenRouter en Ajustes");
-          openSettings();
-          providerSwitch.value = state.provider;
-          return;
-        }
-        if (v === "custom" && (!state.customKey || !state.customBase)) {
-          showToast("Configura URL y clave custom en Ajustes");
-          openSettings();
-          providerSwitch.value = state.provider;
+        const missing =
+          (v === "google" && !state.googleKey) ||
+          (v === "openrouter" && !state.openrouterKey) ||
+          (v === "custom" && (!state.customKey || !state.customBase));
+        if (missing) {
+          location.href = "panel.html#claves";
           return;
         }
         state.provider = v;
@@ -969,29 +789,6 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
         showToast(names[v] || v);
       });
     }
-    const btnCopyLogs = $("#btn-copy-logs");
-    const btnExportLogs = $("#btn-export-logs");
-    const btnClearLogs = $("#btn-clear-logs");
-    if (btnCopyLogs) btnCopyLogs.addEventListener("click", copyErrorLogs);
-    if (btnExportLogs) btnExportLogs.addEventListener("click", exportErrorLogs);
-    if (btnClearLogs) btnClearLogs.addEventListener("click", clearErrorLogs);
-    $("#btn-export").addEventListener("click", exportHistory);
-    $("#btn-import").addEventListener("click", () => $("#import-file").click());
-    $("#import-file").addEventListener("change", (e) => {
-      if (e.target.files[0]) importHistory(e.target.files[0]);
-      e.target.value = "";
-    });
-    $("#btn-clear-history").addEventListener("click", () => {
-      if (confirm("¿Borrar todo el historial local?")) {
-        state.conversations = [];
-        state.currentId = null;
-        saveHistory();
-        renderHistoryList();
-        renderMessages();
-        showToast("Historial borrado");
-      }
-    });
-
     $("#btn-send-feedback").addEventListener("click", submitFeedback);
     $("#btn-cancel-feedback").addEventListener("click", closeFeedback);
 
@@ -1059,6 +856,11 @@ Habla en español neutro, tratando de "tú" (nunca uses voseo ni modismos region
     }
     renderMessages();
     flushFeedbackQueue();
+    if (location.hash === "#feedback") openFeedback();
+    // Al volver con "atrás" desde Ajustes se recargan los cambios.
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) location.reload();
+    });
 
     window.addEventListener("error", (e) => {
       logError("window", e.message || String(e));

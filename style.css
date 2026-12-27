@@ -1262,3 +1262,6 @@ body:has(.messages-inner:not(.is-empty)) .space { opacity: 0.35; }
 /* Respuesta inmediata al tocar (sin espera de doble toque). */
 button, select, textarea, .history-item { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .satellite { display: none; } }
+
+/* Fondo sólido (se elige en Ajustes) */
+[data-bg="solid"] .space { display: none; }

@@ -1,11 +1,14 @@
 /* Neptuno Service Worker — primero la red; la copia guardada solo sin conexión */
-const CACHE = "neptuno-shell-v2.2";
+const CACHE = "neptuno-shell-v2.3";
 
 const SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./ia.js",
+  "./panel.html",
+  "./panel.css",
+  "./panel.js",
   "./app.js",
   "./manifest.json",
   "./icons/icon-192.png",

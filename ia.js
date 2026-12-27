@@ -6,7 +6,7 @@ window.NeptunoIA = (() => {
   "use strict";
 
   const WORKER_URL = "https://neptuno-proxy.neptunodeep26.workers.dev/";
-  const DEFAULT_OPENROUTER_MODEL = "openrouter/auto";
+  const DEFAULT_OPENROUTER_MODEL = "openrouter/free";
   const DEFAULT_GOOGLE_MODEL = "gemini-3.5-flash-lite";
   // Si un modelo de Gemini está saturado se prueba el siguiente.
   const GOOGLE_FALLBACK_MODELS = [

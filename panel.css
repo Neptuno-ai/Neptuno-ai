@@ -1,0 +1,33 @@
+/* Panel de ajustes. Los colores vienen de style.css. */
+body { position: static; height: auto; min-height: 100%; overflow: auto; }
+.dash { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 16px 16px 60px; }
+.dash-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.dash-head h1 { font-size: 22px; flex: 1; }
+.dash-body { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: start; }
+.tabs-nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 16px; }
+.tabs-nav a { padding: 10px 14px; border-radius: var(--radius-btn); color: var(--text-secondary); font-weight: 500; }
+.tabs-nav a:hover, .tabs-nav a.active { background: var(--accent-muted); color: var(--accent); }
+.view { display: none; min-width: 0; }
+.view.active { display: block; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px; margin-bottom: 14px; }
+.card h2 { font-size: 16px; margin-bottom: 10px; }
+.card p, .card li { color: var(--text-secondary); font-size: 14px; }
+.card ol { padding-left: 20px; margin: 8px 0; }
+.card li { margin-bottom: 4px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 14px; }
+.stat span { display: block; font-size: 12px; color: var(--text-muted); }
+.stat strong { font-size: 18px; }
+label { display: block; font-size: 13px; font-weight: 500; margin: 10px 0 4px; }
+.dash input:not([type="file"]), .dash select, .dash textarea { width: 100%; padding: 10px 12px; border-radius: var(--radius-btn); border: 1px solid var(--border); background: var(--background); color: var(--text); font-size: 16px; }
+.dash input:focus, .dash select:focus, .dash textarea:focus { outline: none; border-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.result { font-size: 13px; overflow-wrap: anywhere; }
+.result.ok { color: var(--success, #22C55E); }
+.result.bad { color: var(--danger); }
+.tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-muted); color: var(--accent); margin-left: 6px; }
+@media (max-width: 700px) {
+  .dash-body { grid-template-columns: 1fr; }
+  .tabs-nav { flex-direction: row; overflow-x: auto; position: static; }
+  .tabs-nav a { white-space: nowrap; }
+}

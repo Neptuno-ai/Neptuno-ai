@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ajustes · Neptuno</title>
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <!-- Fondo espacial (solo decoración) -->
+  <div class="space" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="stars stars-far"></div>
+    <div class="orbit orbit-a"><div class="spin"><span class="satellite"></span></div></div>
+    <div class="orbit orbit-b"><div class="spin"><span class="satellite"></span></div></div>
+  </div>
+
+  <div class="dash">
+    <header class="dash-head">
+      <img id="panel-logo" src="icons/icon-dark.svg" alt="" width="32" height="32" />
+      <h1>Ajustes</h1>
+      <a class="btn btn-secondary" href="index.html">Volver al chat</a>
+    </header>
+    <div class="dash-body">
+      <nav class="tabs-nav">
+        <a href="#resumen">Resumen</a>
+        <a href="#claves">Mis claves</a>
+        <a href="#guias">Guías</a>
+        <a href="#apariencia">Apariencia</a>
+        <a href="#datos">Mis datos</a>
+        <a href="#ayuda">Ayuda</a>
+      </nav>
+      <main>
+      <section class="view" id="view-resumen">
+        <div class="stats">
+          <div class="stat"><span>Proveedor en uso</span><strong id="stat-provider"></strong></div>
+          <div class="stat"><span>Claves guardadas</span><strong id="stat-keys"></strong></div>
+          <div class="stat"><span>Chats</span><strong id="stat-chats"></strong></div>
+        </div>
+        <div class="card">
+          <h2>Usar</h2>
+          <select data-setting="provider" aria-label="Proveedor"><option value="auto">Auto: prueba tus claves y, si fallan, Free</option><option value="google">Google Gemini</option><option value="openrouter">OpenRouter</option><option value="custom">Otra API</option><option value="free">Neptuno Free</option></select>
+          <p class="row">¿No tienes clave? <a href="#guias">Consigue una gratis</a></p>
+        </div>
+      </section>
+      <section class="view" id="view-claves">
+        <div class="card"><p>Tus claves se guardan solo en este navegador y se envían directamente a cada proveedor.</p></div>
+        <div class="card">
+          <h2>Google Gemini<span class="tag">Tiene plan gratuito</span></h2>
+          <label for="f-googleKey">Clave de Google AI Studio</label>
+          <input type="password" id="f-googleKey" data-setting="googleKey" placeholder="Pega tu clave" autocomplete="new-password" />
+          <label for="f-googleModel">Modelo</label>
+          <select id="f-googleModel" data-setting="googleModel">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite · básico / estable</option>
+            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite · básico</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash · equilibrado</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash · equilibrado</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash · avanzado</option>
+            <option value="gemini-helium">gemini-helium · potente</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen · muy potente</option>
+            <option value="gemini-4-neon">gemini-4-neon · máximo</option>
+          </select>
+          <div class="row"><button type="button" class="btn btn-secondary" data-test="google">Probar</button><span class="result"></span></div>
+        </div>
+        <div class="card">
+          <h2>OpenRouter<span class="tag">Tiene modelos gratuitos</span></h2>
+          <label for="f-openrouterKey">Clave de OpenRouter</label>
+          <input type="password" id="f-openrouterKey" data-setting="openrouterKey" placeholder="sk-or-…" autocomplete="new-password" />
+          <label for="f-openrouterModel">Modelo</label>
+          <input type="text" id="f-openrouterModel" data-setting="openrouterModel" placeholder="openrouter/free" />
+          <p>Usa <b>openrouter/free</b> para no gastar saldo.</p>
+          <div class="row"><button type="button" class="btn btn-secondary" data-test="openrouter">Probar</button><span class="result"></span></div>
+        </div>
+        <div class="card">
+          <h2>Otra API (compatible con OpenAI)<span class="tag">Groq y otras</span></h2>
+          <label for="f-customBase">Dirección base</label>
+          <input type="text" id="f-customBase" data-setting="customBase" placeholder="https://api.groq.com/openai/v1" />
+          <label for="f-customKey">Clave</label>
+          <input type="password" id="f-customKey" data-setting="customKey" placeholder="" autocomplete="new-password" />
+          <label for="f-customModel">Modelo</label>
+          <input type="text" id="f-customModel" data-setting="customModel" placeholder="openai/gpt-oss-20b" />
+          <div class="row"><button type="button" class="btn btn-secondary" data-test="custom">Probar</button><span class="result"></span></div>
+        </div>
+        <div class="card">
+          <h2>Neptuno Free<span class="tag">Sin clave</span></h2>
+          <p>Clave compartida para probar Neptuno. Se agota rápido.</p>
+          <div class="row"><button type="button" class="btn btn-secondary" data-test="free">Probar</button><span class="result"></span></div>
+        </div>
+      </section>
+      <section class="view" id="view-guias">
+        <div class="card">
+          <h2>Gemini<span class="tag">Recomendada para empezar</span></h2>
+          <ol>
+            <li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> con tu cuenta de Google.</li>
+            <li>Acepta los términos. Si no aparece una clave, pulsa <b>Create API key</b>.</li>
+            <li>Copia la clave.</li>
+            <li>Pégala en <a href="#claves">Mis claves</a> y pulsa <b>Probar</b>.</li>
+          </ol>
+          <p>Los límites gratuitos dependen del modelo y pueden cambiar. <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">Ver límites</a>.</p>
+        </div>
+        <div class="card">
+          <h2>OpenRouter<span class="tag">Muchos modelos</span></h2>
+          <ol>
+            <li>Crea una cuenta en <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">openrouter.ai</a>.</li>
+            <li>Abre <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">Keys</a> y crea una clave.</li>
+            <li>Cópiala en el momento.</li>
+            <li>Pégala en <a href="#claves">Mis claves</a> y usa el modelo <b>openrouter/free</b>.</li>
+          </ol>
+          <p>Modelos gratuitos: 20 peticiones por minuto y 50 al día; 1.000 al día si has comprado al menos 10 créditos. <a href="https://openrouter.ai/docs/api/reference/limits" target="_blank" rel="noopener noreferrer">Ver límites</a>.</p>
+        </div>
+        <div class="card">
+          <h2>Groq<span class="tag">Muy rápida</span></h2>
+          <ol>
+            <li>Crea una cuenta en <a href="https://console.groq.com" target="_blank" rel="noopener noreferrer">console.groq.com</a>.</li>
+            <li>Abre <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">API Keys</a> y crea una clave.</li>
+            <li>En <a href="#claves">Mis claves</a>, en <b>Otra API</b>, pon la dirección <b>https://api.groq.com/openai/v1</b>.</li>
+            <li>Pega la clave y pon el modelo <b>openai/gpt-oss-20b</b>.</li>
+          </ol>
+          <p>Tiene límites pequeños: sirve para chat, pero no para proyectos grandes en Proteo. <a href="https://console.groq.com/docs/rate-limits" target="_blank" rel="noopener noreferrer">Ver límites</a>.</p>
+        </div>
+        <div class="card"><h2>APIs de pago</h2><p>Anthropic, OpenAI y otras cobran por uso. La forma más simple de usarlas en Neptuno es comprar créditos en OpenRouter y escribir el nombre del modelo. Nunca compartas tu clave.</p></div>
+      </section>
+      <section class="view" id="view-apariencia">
+        <div class="card">
+          <h2>Apariencia</h2>
+          <label for="f-theme">Tema</label>
+          <select id="f-theme" data-setting="theme"><option value="dark">Oscuro</option><option value="light">Claro</option></select>
+          <label for="f-bg">Fondo</label>
+          <select id="f-bg" data-setting="background"><option value="dynamic">Dinámico: estrellas y órbitas</option><option value="solid">Sólido</option></select>
+        </div>
+        <div class="card">
+          <h2>Tu Neptuno</h2>
+          <label for="f-userName">¿Cómo te llamas?</label>
+          <input type="text" id="f-userName" data-setting="userName" placeholder="Opcional" />
+          <label for="f-instr">¿Cómo quieres que te responda?</label>
+          <textarea id="f-instr" rows="3" maxlength="600" data-setting="instructions" placeholder="Ejemplo: respuestas cortas, explícame como principiante"></textarea>
+        </div>
+      </section>
+      <section class="view" id="view-datos">
+        <div class="card">
+          <h2>Historial</h2>
+          <p>Vive solo en este navegador.</p>
+          <div class="row">
+            <button type="button" class="btn btn-secondary" id="btn-export">Exportar</button>
+            <button type="button" class="btn btn-secondary" id="btn-import">Importar</button>
+            <button type="button" class="btn btn-danger" id="btn-clear-history">Borrar historial</button>
+            <input type="file" id="import-file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-ayuda">
+        <div class="card">
+          <h2>¿Algo falla?</h2>
+          <p>Cuéntanos qué pasó.</p>
+          <div class="row"><a class="btn btn-primary" href="index.html#feedback">Enviar feedback</a></div>
+          <p class="row">¿Necesitas respuesta? Escríbenos a <a href="mailto:neptunodeep26@gmail.com?subject=Ayuda%20con%20Neptuno">neptunodeep26@gmail.com</a>. No envíes tus claves.</p>
+        </div>
+        <div class="card">
+          <h2>Registro de errores</h2>
+          <textarea id="error-log-view" rows="8" readonly placeholder="Sin errores registrados"></textarea>
+          <div class="row">
+            <button type="button" class="btn btn-secondary" id="btn-copy-logs">Copiar</button>
+            <button type="button" class="btn btn-danger" id="btn-clear-logs">Borrar</button>
+          </div>
+        </div>
+      </section>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="ia.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>
