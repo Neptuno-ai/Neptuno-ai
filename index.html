@@ -22,14 +22,8 @@
   <div class="space" aria-hidden="true">
     <div class="stars"></div>
     <div class="stars stars-far"></div>
-    <svg class="orbits" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
-      <g transform="rotate(-20 500 300)">
-        <path id="orbit-a" d="M80 300a420 170 0 1 0 840 0a420 170 0 1 0-840 0"/>
-        <path id="orbit-b" d="M-80 300a580 250 0 1 0 1160 0a580 250 0 1 0-1160 0"/>
-        <circle class="satellite" r="3"><animateMotion dur="48s" repeatCount="indefinite"><mpath href="#orbit-a"/></animateMotion></circle>
-        <circle class="satellite" r="2"><animateMotion dur="90s" repeatCount="indefinite"><mpath href="#orbit-b"/></animateMotion></circle>
-      </g>
-    </svg>
+    <div class="orbit orbit-a"><div class="spin"><span class="satellite"></span></div></div>
+    <div class="orbit orbit-b"><div class="spin"><span class="satellite"></span></div></div>
   </div>
 
   <div class="app" id="app">
