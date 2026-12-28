@@ -1,5 +1,5 @@
 /* Neptuno Service Worker — primero la red; la copia guardada solo sin conexión */
-const CACHE = "neptuno-shell-v2.5";
+const CACHE = "neptuno-shell-v2.6";
 
 const SHELL = [
   "./",
@@ -22,7 +22,10 @@ const SHELL = [
   "./icons/icon-light.svg",
   "./proteo.html",
   "./proteo.css",
-  "./proteo.js"
+  "./proteo.js",
+  "./triton.html",
+  "./triton.css",
+  "./triton.js"
 ];
 
 self.addEventListener("install", (event) => {
