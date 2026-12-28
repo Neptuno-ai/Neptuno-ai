@@ -40,9 +40,9 @@
     });
   }
 
-  function ask(messages) {
+  function ask(messages, maxTokens = 1600) {
     return window.NeptunoIA.ask(messages, read(SETTINGS_KEY) || {}, {
-      temperature: 0.4, maxTokens: 1600, googleMaxTokens: 4096, title: "Triton",
+      temperature: 0.4, maxTokens, googleMaxTokens: 4096, title: "Triton",
     });
   }
 
@@ -50,15 +50,18 @@
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
     if (start < 0 || end < start) throw new Error("La IA no devolvió el formato esperado.");
-    try { return JSON.parse(text.slice(start, end + 1)); }
+    // La IA escribe LaTeX (\frac) sin duplicar la barra, y eso rompe el JSON.
+    const body = text.slice(start, end + 1)
+      .replace(/\\\\|\\n(?![a-z])|\\(?!["\/])/g, (m) => (m.length === 2 ? m : "\\\\"));
+    try { return JSON.parse(body); }
     catch (_) { throw new Error("La IA devolvió una respuesta incompleta."); }
   }
 
   // Un segundo intento si la primera respuesta no sirve.
-  async function askJSON(messages, check) {
+  async function askJSON(messages, check, maxTokens) {
     let lastError;
     for (let i = 0; i < 2; i++) {
-      const reply = await ask(messages);
+      const reply = await ask(messages, maxTokens);
       try { return check(parseJSON(reply)); } catch (err) { lastError = err; }
     }
     throw lastError;
@@ -258,10 +261,10 @@
       return;
     }
     const locked = current >= 0 && selected > current;
+    if (!locked || p.grade >= 10) return window.TritonLeccion.render(board, c, selected);
     board.innerHTML = `<p class="t-small">${esc(c.title)} · Punto ${selected + 1} de ${c.points.length} · ${TYPES[p.type]}</p>
       <h1>${esc(p.title)}</h1><h2>Meta</h2><p>${esc(p.goal || "Dominar este punto.")}</p>
-      ${locked ? '<p class="t-small">Se desbloquea al aprobar el punto anterior.</p>'
-        : '<button type="button" class="btn" data-action="explain">Que el profe me lo explique</button><p class="t-small">Los ejemplos y ejercicios en el pizarrón llegan en la próxima parte.</p>'}`;
+      <p class="t-small">Se desbloquea al aprobar el punto anterior.</p>`;
   }
 
   function renderChat() {
@@ -287,7 +290,7 @@
     save();
     renderChat();
     const system = `Eres Tritón, un profesor de matemáticas paciente y claro. ${describe(c)}` +
-      (p ? ` El estudiante está en el punto "${p.title}": ${p.goal}` : "") +
+      (p ? ` El estudiante está en el punto "${p.title}": ${p.goal}` : "") + window.TritonLeccion.context(p) +
       " Resuelve sus dudas como un profesor: explica paso a paso, con un ejemplo corto si ayuda, sin alargarte. " +
       "Escribe las fórmulas en LaTeX entre signos $...$ o $$...$$. No uses títulos ni tablas en Markdown. Responde en español neutro.";
     const history = c.chat.filter((m) => !m.error).slice(-12).map(({ role, content }) => ({ role, content }));
@@ -334,21 +337,19 @@
     save();
     render();
   };
-  $("#path").onclick = (e) => {
-    const node = e.target.closest(".t-node");
-    if (!node) return;
-    selected = Number(node.dataset.i);
+  function select(i) {
+    selected = i;
     renderPath();
     renderBoard();
+    $("#board").scrollTop = 0;
     showTab("pizarra");
+  }
+  $("#path").onclick = (e) => {
+    const node = e.target.closest(".t-node");
+    if (node) select(Number(node.dataset.i));
   };
   $("#board").onclick = (e) => {
-    const action = e.target.dataset.action;
-    if (action === "new") startDialog();
-    if (action === "explain") {
-      showTab("chat");
-      send(`Explícame el punto "${course().points[selected].title}".`);
-    }
+    if (e.target.dataset.action === "new") startDialog();
   };
   $("#form").onsubmit = (e) => {
     e.preventDefault();
@@ -371,6 +372,14 @@
     applyTheme(s.theme, s.background);
   };
   addEventListener("keydown", (e) => { if (e.key === "Escape") closeDialog(); });
+
+  // Lo que usa triton-leccion.js
+  window.Triton = {
+    course, save, askJSON, describe, esc, renderMath, renderPath, renderBoard, select,
+    selected: () => selected,
+    point: () => course()?.points[selected] || null,
+    isViewing: (c, i) => course() === c && selected === i,
+  };
 
   // ─── Inicio ───────────────────────────────────────────────
   const settings = read(SETTINGS_KEY) || {};

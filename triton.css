@@ -68,3 +68,31 @@
   .header { flex-wrap: nowrap; }
   .header-actions { flex-wrap: nowrap; width: auto; }
 }
+
+/* Lección en el pizarrón */
+.t-steps { padding-left: 28px; }
+.t-steps li { margin: 4px 0; animation: t-write 500ms ease both; }
+@keyframes t-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.t-writing { color: #52627A; animation: t-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes t-pulse { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .t-steps li, .t-writing { animation: none; } }
+.t-exercise { margin: 14px 0; padding-left: 12px; border-left: 4px solid #C9D2DF; overflow-wrap: anywhere; }
+.t-exercise.good { border-color: #15803D; }
+.t-exercise.half { border-color: #B45309; }
+.t-exercise.bad { border-color: #B4232A; }
+.t-exercise textarea { display: block; width: 100%; resize: vertical; margin-top: 4px; padding: 4px 8px; border: 0; border-bottom: 2px dashed #8B98AC;
+  background: rgba(3, 105, 161, 0.06); border-radius: 6px 6px 0 0; font-family: inherit; font-size: 25px; font-weight: 500; line-height: 1.4; color: #0B4F8A; }
+.t-exercise textarea:focus { outline: none; border-bottom: 2px solid #0369A1; }
+.t-comment { color: #52627A; }
+.t-board .t-link { font-family: var(--font-ui); font-size: 13px; color: #0369A1; text-decoration: underline; padding: 6px 0; }
+.t-symbols { display: flex; flex-wrap: wrap; gap: 6px; position: sticky; top: -28px; z-index: 2; background: #F7F9FB; padding: 6px 0; }
+.t-symbols button { min-width: 38px; height: 36px; border-radius: 8px; border: 1px solid #C9D2DF; background: #fff; color: #1D2B45; font-family: var(--font-ui); font-size: 16px; }
+.t-grade { font-size: 38px; font-weight: 700; margin-top: 18px; }
+.t-grade.good { color: #15803D; }
+.t-grade.bad, .t-wrong { color: #B4232A; }
+.t-board .t-alt { background: #52627A; }
+.t-scratch { margin-top: 24px; }
+.t-scratch summary { cursor: pointer; color: #52627A; }
+.t-scratch canvas { display: block; width: 100%; height: auto; margin-top: 8px; border: 2px dashed #C9D2DF; border-radius: 10px; touch-action: none; cursor: crosshair; }
+.t-board .katex { font-size: 0.85em; }
+@media (max-width: 900px) { .t-symbols { top: -28px; } }
