@@ -1,6 +1,7 @@
 /**
  * Neptuno — chat rápido, liviano y sin telemetría
  * Interfaz del chat. La conexión con las IA está en ia.js
+ * cambios en el commit
  */
 
 (() => {
