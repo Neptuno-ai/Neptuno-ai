@@ -1,5 +1,5 @@
 /* Neptuno Service Worker — primero la red; la copia guardada solo sin conexión */
-const CACHE = "neptuno-shell-v2.7";
+const CACHE = "neptuno-shell-v2.8";
 
 const SHELL = [
   "./",
@@ -27,6 +27,7 @@ const SHELL = [
   "./triton.css",
   "./triton.js",
   "./triton-math.js",
+  "./triton-grafico.js",
   "./triton-leccion.js"
 ];
 

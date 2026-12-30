@@ -10,7 +10,7 @@ App web ligera (HTML, CSS y JavaScript, sin frameworks) con herramientas potenci
 |---|---|---|
 | Chat | Conversar con varias IA | Funciona |
 | Proteo | Programar | Funciona |
-| Tritón | Estudiar paso a paso | En construcción (parte 1 de 4) |
+| Tritón | Estudiar paso a paso | En construcción (parte 3 de 4) |
 | Galatea | Diseñar | Pendiente |
 
 ## Archivos
@@ -26,6 +26,7 @@ App web ligera (HTML, CSS y JavaScript, sin frameworks) con herramientas potenci
 | `proyectos.js` | Tipos de proyecto y sus reglas |
 | `guia.js` | Bienvenida, recorrido y proyecto nuevo |
 | `triton.html`, `triton.css`, `triton.js` | Tritón (plan en `TRITON.md`) |
+| `triton-leccion.js`, `triton-math.js`, `triton-grafico.js` | Lecciones, corrección local y gráficos de Tritón |
 | `ia.js` | Conexión con las IA (la usan el chat, Proteo y Tritón) |
 | `sw.js`, `manifest.json`, `icons/` | App instalable y uso sin conexión |
 | `cloudflare-worker.js` | Proxy del modo Free (se pega en Cloudflare) |

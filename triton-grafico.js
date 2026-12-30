@@ -1,0 +1,149 @@
+/* Gráficos SVG sencillos a partir del contrato JSON que entrega la IA.
+   2D: {"x":[-5,5],"y":[-5,5],"curvas":[{"expr":"x^2","nombre":"f(x)"}],
+        "puntos":[{"x":1,"y":2,"nombre":"A"}],"segmentos":[{"de":[0,0],"a":[1,2]}]}
+   3D: basta con que puntos o segmentos traigan una tercera coordenada (z). */
+(() => {
+  "use strict";
+
+  const W = 420, H = 300, PAD = 26, LIMIT = 1000;
+  const COLORS = ["#0369A1", "#B4232A", "#15803D"];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const num = (v) => (v !== null && v !== "" && Number.isFinite(Number(v)) && Math.abs(Number(v)) <= LIMIT ? Number(v) : null);
+  const label = (v) => String(v ?? "").trim().slice(0, 24);
+  const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+  const vector = (v) => {
+    const out = list(v, 3).map(num);
+    return out.length >= 2 && out.every((n) => n !== null) ? out : null;
+  };
+
+  /** Limpia el contrato. Devuelve null si no hay nada que dibujar. */
+  function clean(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const points = list(raw.puntos, 12).map((p) => {
+      const v = p && vector(p.z === undefined ? [p.x, p.y] : [p.x, p.y, p.z]);
+      return v ? { v, name: label(p.nombre) } : null;
+    }).filter(Boolean);
+    const segments = list(raw.segmentos, 12).map((s) => {
+      const from = s && vector(s.de), to = s && vector(s.a);
+      return from && to ? { from, to, name: label(s.nombre) } : null;
+    }).filter(Boolean);
+    const curves = list(raw.curvas, 3).map((c) => {
+      const expr = String(c?.expr || "").slice(0, 100);
+      return window.TritonMath.curve(expr) ? { expr, name: label(c.nombre) } : null;
+    }).filter(Boolean);
+    if (!points.length && !segments.length && !curves.length) return null;
+    const range = (r) => {
+      const v = vector(r);
+      return v && v[0] < v[1] ? [v[0], v[1]] : null;
+    };
+    return { x: range(raw.x), y: range(raw.y), points, segments, curves };
+  }
+
+  // Rango que incluye el cero y todos los datos, con un margen.
+  function fit(values) {
+    const min = Math.min(0, ...values), max = Math.max(0, ...values);
+    const gap = (max - min) * 0.15 || 5;
+    return [min - gap, max + gap];
+  }
+
+  const line = (a, b, color, width, extra = "") =>
+    `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="${width}"${extra}/>`;
+  const write = (at, content, color = "#52627A", anchor = "start") =>
+    `<text x="${at[0].toFixed(1)}" y="${at[1].toFixed(1)}" fill="${color}" text-anchor="${anchor}">${esc(content)}</text>`;
+  const dot = (at) => `<circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="4.5" fill="#B4232A"/>`;
+  const coords = (p) => `${p.name}(${p.v.join(", ")})`;
+
+  function flat(g) {
+    const all = [...g.points.map((p) => p.v), ...g.segments.flatMap((s) => [s.from, s.to])];
+    const xr = g.x || (all.length ? fit(all.map((v) => v[0])) : [-5, 5]);
+    let yr = g.y;
+    if (!yr) {
+      const ys = all.map((v) => v[1]);
+      for (const c of g.curves) {
+        const f = window.TritonMath.curve(c.expr);
+        for (let i = 0; i <= 40; i++) {
+          const y = f(xr[0] + (i / 40) * (xr[1] - xr[0]));
+          if (Number.isFinite(y) && Math.abs(y) <= 50) ys.push(y);
+        }
+      }
+      yr = ys.length ? fit(ys) : [-5, 5];
+    }
+    const sx = (x) => PAD + ((x - xr[0]) / (xr[1] - xr[0])) * (W - 2 * PAD);
+    const sy = (y) => H - PAD - ((y - yr[0]) / (yr[1] - yr[0])) * (H - 2 * PAD);
+    const at = (v) => [sx(v[0]), sy(v[1])];
+    const step = (r) => {
+      const rough = (r[1] - r[0]) / 8, base = 10 ** Math.floor(Math.log10(rough));
+      return base * [1, 2, 5, 10].find((m) => m * base >= rough);
+    };
+    const ticks = (r) => {
+      const s = step(r), out = [];
+      for (let v = Math.ceil(r[0] / s) * s; v <= r[1] + s / 1000; v += s) out.push(Number(v.toFixed(6)));
+      return out;
+    };
+    const axisX = Math.min(Math.max(sy(0), PAD), H - PAD);
+    const axisY = Math.min(Math.max(sx(0), PAD), W - PAD);
+    let out = "";
+    for (const x of ticks(xr)) out += line([sx(x), PAD], [sx(x), H - PAD], "#DCE3EC", 1) + (x ? write([sx(x), axisX + 13], x, "#52627A", "middle") : "");
+    for (const y of ticks(yr)) out += line([PAD, sy(y)], [W - PAD, sy(y)], "#DCE3EC", 1) + (y ? write([axisY - 5, sy(y) + 4], y, "#52627A", "end") : "");
+    out += line([PAD, axisX], [W - PAD, axisX], "#1D2B45", 1.5) + line([axisY, PAD], [axisY, H - PAD], "#1D2B45", 1.5) +
+      write([W - PAD + 8, axisX + 4], "x") + write([axisY, PAD - 8], "y", "#52627A", "middle");
+
+    g.curves.forEach((c, k) => {
+      const f = window.TritonMath.curve(c.expr);
+      let d = "", pen = false, last = 0;
+      for (let i = 0; i <= 320; i++) {
+        const x = xr[0] + (i / 320) * (xr[1] - xr[0]), y = f(x);
+        // Se corta el trazo fuera del cuadro o en un salto (asíntotas).
+        if (!Number.isFinite(y) || y < yr[0] || y > yr[1] || (pen && Math.abs(y - last) > (yr[1] - yr[0]) / 2)) { pen = false; continue; }
+        d += `${pen ? "L" : "M"}${sx(x).toFixed(1)} ${sy(y).toFixed(1)}`;
+        pen = true;
+        last = y;
+      }
+      out += `<path d="${d}" fill="none" stroke="${COLORS[k]}" stroke-width="2.5"/>` +
+        write([W - 4, 14 + k * 15], c.name || "y = " + c.expr, COLORS[k], "end");
+    });
+    for (const s of g.segments) {
+      out += line(at(s.from), at(s.to), "#15803D", 2.5);
+      if (s.name) out += write([(sx(s.from[0]) + sx(s.to[0])) / 2 + 6, (sy(s.from[1]) + sy(s.to[1])) / 2 - 6], s.name, "#15803D");
+    }
+    for (const p of g.points) out += dot(at(p.v)) + write([sx(p.v[0]) + 7, sy(p.v[1]) - 7], coords(p), "#1D2B45");
+    return out;
+  }
+
+  // Vista isométrica: x hacia abajo a la izquierda, y a la derecha, z arriba.
+  function space(g) {
+    const vectors = [...g.points.map((p) => p.v), ...g.segments.flatMap((s) => [s.from, s.to])];
+    const size = Math.max(1, ...vectors.flat().map(Math.abs)) * 1.2;
+    const project = (x, y, z = 0) => [y - x * 0.6, -z + x * 0.45];
+    const scale = (H / 2 - PAD) / size;
+    const at = (v) => {
+      const [u, w] = project(...v);
+      return [W / 2 + u * scale * 0.95, H / 2 + w * scale * 0.95];
+    };
+    let out = "";
+    [["x", [size, 0, 0]], ["y", [0, size, 0]], ["z", [0, 0, size]]].forEach(([name, end]) => {
+      out += line(at([0, 0, 0]), at(end), "#1D2B45", 1.5) + write(at(end.map((v) => v * 1.1)), name);
+    });
+    for (const s of g.segments) out += line(at(s.from), at(s.to), "#15803D", 2.5);
+    for (const p of g.points) {
+      const [x, y, z = 0] = p.v;
+      // Guías punteadas para ver la posición en el espacio.
+      for (const [a, b] of [[[0, 0, 0], [x, 0, 0]], [[x, 0, 0], [x, y, 0]], [[x, y, 0], [x, y, z]]]) {
+        out += line(at(a), at(b), "#8B98AC", 1.2, ' stroke-dasharray="4 4"');
+      }
+      const here = at(p.v);
+      out += dot(here) + write([here[0] + 7, here[1] - 7], coords(p), "#1D2B45");
+    }
+    return out;
+  }
+
+  function svg(graph) {
+    const g = graph && clean(graph);
+    if (!g) return "";
+    const three = [...g.points.map((p) => p.v), ...g.segments.flatMap((s) => [s.from, s.to])].some((v) => v.length === 3);
+    const names = [...g.curves.map((c) => c.name || c.expr), ...g.points.map(coords)].join(", ");
+    return `<svg class="t-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Gráfico: " + names)}">${three ? space(g) : flat(g)}</svg>`;
+  }
+
+  window.TritonGrafico = { svg };
+})();

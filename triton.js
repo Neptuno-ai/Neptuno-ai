@@ -6,7 +6,7 @@
   const STORE_KEY = "triton_v1";
   const SUBJECTS = { matematicas: "Matemáticas" };
   const LEVELS = ["Bachillerato", "Universidad", "Otro"];
-  const TYPES = { leccion: "Lección", explica: "Explícalo tú", prueba: "Prueba" };
+  const TYPES = { leccion: "Lección", explica: "Explícalo tú", prueba: "Repaso" };
   const $ = (sel, root = document) => root.querySelector(sel);
 
   let data = { courses: [], activeId: null };
@@ -22,10 +22,12 @@
     catch (_) { alert("No se pudo guardar tu avance: el almacenamiento del navegador está lleno o bloqueado."); }
   }
   const course = () => data.courses.find((c) => c.id === data.activeId) || null;
-  const firstPending = (c) => c.points.findIndex((p) => !(p.grade >= 10));
+  // "grade >= 10" respeta lo aprobado antes de quitar la nota obligatoria.
+  const completed = (p) => p.done || p.grade >= 10;
+  const firstPending = (c) => c.points.findIndex((p) => !completed(p));
 
   // ─── Utilidades ───────────────────────────────────────────
-  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
   function renderMath(node) {
     if (!window.renderMathInElement) return;
@@ -52,7 +54,7 @@
     if (start < 0 || end < start) throw new Error("La IA no devolvió el formato esperado.");
     // La IA escribe LaTeX (\frac) sin duplicar la barra, y eso rompe el JSON.
     const body = text.slice(start, end + 1)
-      .replace(/\\\\|\\n(?![a-z])|\\(?!["\/])/g, (m) => (m.length === 2 ? m : "\\\\"));
+      .replace(/\\\\|\\n(?![a-z])|\\(?!["\/]|u[0-9a-fA-F]{4})/g, (m) => (m.length === 2 ? m : "\\\\"));
     try { return JSON.parse(body); }
     catch (_) { throw new Error("La IA devolvió una respuesta incompleta."); }
   }
@@ -236,14 +238,14 @@
     if (!c) { $("#path").innerHTML = ""; return; }
     const current = firstPending(c);
     const nodes = c.points.map((p, i) => {
-      const passed = p.grade >= 10;
+      const passed = completed(p);
       const state = passed ? "passed" : i === current ? "current" : "locked";
-      const label = passed ? p.grade : p.type === "prueba" ? "★" : p.type === "explica" ? "✎" : i + 1;
+      const label = passed ? "✔" : p.type === "prueba" ? "★" : p.type === "explica" ? "✎" : i + 1;
       return { state, label, title: p.title };
     });
     nodes.push({ state: current < 0 ? "current" : "locked", label: "🏆", title: "Examen final" });
     $("#path").innerHTML = nodes.map((n, i) =>
-      `<li class="t-step ${n.state}${i === selected ? " selected" : ""}"><button type="button" class="t-node" data-i="${i}"><span class="t-dot">${n.label}</span>${esc(n.title)}</button></li>`
+      `<li class="t-step ${n.state}${i === selected ? " selected" : ""}"><button type="button" class="t-node" data-i="${i}"><span class="t-dot">${esc(n.label)}</span>${esc(n.title)}</button></li>`
     ).join("");
   }
 
@@ -257,14 +259,18 @@
     const current = firstPending(c);
     const p = c.points[selected];
     if (!p) {
-      board.innerHTML = `<h1>Examen final</h1><p>Se abre cuando apruebes todos los puntos. Aquí no habrá ayuda del profe.</p>`;
+      board.innerHTML = `<h1>Examen final</h1><p>Se abre cuando completes todos los puntos. Aquí no habrá ayuda del profe.</p>`;
       return;
     }
     const locked = current >= 0 && selected > current;
-    if (!locked || p.grade >= 10) return window.TritonLeccion.render(board, c, selected);
-    board.innerHTML = `<p class="t-small">${esc(c.title)} · Punto ${selected + 1} de ${c.points.length} · ${TYPES[p.type]}</p>
-      <h1>${esc(p.title)}</h1><h2>Meta</h2><p>${esc(p.goal || "Dominar este punto.")}</p>
-      <p class="t-small">Se desbloquea al aprobar el punto anterior.</p>`;
+    if (!locked || completed(p)) return window.TritonLeccion.render(board, c, selected);
+    board.innerHTML = header(c, selected) + '<p>🔒 Se desbloquea al completar la práctica del punto anterior.</p>';
+  }
+
+  function header(c, i) {
+    const p = c.points[i];
+    return `<header class="t-head"><p class="t-small">${esc(c.title)} · Punto ${i + 1} de ${c.points.length} · ${esc(TYPES[p.type] || "")}</p>
+      <h1>${esc(p.title)}</h1><p class="t-goal"><b>Meta:</b> ${esc(p.goal || "Dominar este punto.")}</p></header>`;
   }
 
   function renderChat() {
@@ -281,22 +287,28 @@
   }
 
   // ─── Chat con el profe ────────────────────────────────────
-  async function send(text) {
+  function send(text) {
     const c = course();
     if (!c || busy || !text.trim()) return false;
     const p = c.points[selected];
     c.chat.push({ role: "user", content: text.trim() });
     busy = c.id;
     save();
+    showTab("chat");
     renderChat();
     const system = `Eres Tritón, un profesor de matemáticas paciente y claro. ${describe(c)}` +
       (p ? ` El estudiante está en el punto "${p.title}": ${p.goal}` : "") + window.TritonLeccion.context(p) +
       " Resuelve sus dudas como un profesor: explica paso a paso, con un ejemplo corto si ayuda, sin alargarte. " +
       "Escribe las fórmulas en LaTeX entre signos $...$ o $$...$$. No uses títulos ni tablas en Markdown. Responde en español neutro.";
+    reply(c, system);
+    return true;
+  }
+
+  async function reply(c, system) {
     const history = c.chat.filter((m) => !m.error).slice(-12).map(({ role, content }) => ({ role, content }));
     try {
-      const reply = await ask([{ role: "system", content: system }, ...history]);
-      c.chat.push({ role: "assistant", content: reply });
+      const answer = await ask([{ role: "system", content: system }, ...history]);
+      c.chat.push({ role: "assistant", content: answer });
     } catch (err) {
       c.chat.push({ role: "assistant", error: true, content: "No pude responder: " + (err.message || err) });
     }
@@ -304,7 +316,6 @@
     busy = false;
     save();
     renderChat();
-    return true;
   }
 
   // ─── Eventos ──────────────────────────────────────────────
@@ -375,7 +386,7 @@
 
   // Lo que usa triton-leccion.js
   window.Triton = {
-    course, save, askJSON, describe, esc, renderMath, renderPath, renderBoard, select,
+    course, save, askJSON, describe, esc, renderMath, renderPath, renderBoard, select, header, send,
     selected: () => selected,
     point: () => course()?.points[selected] || null,
     isViewing: (c, i) => course() === c && selected === i,

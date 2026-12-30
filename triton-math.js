@@ -104,7 +104,16 @@
     return checked >= (names.length ? 3 : 1) ? true : null;
   }
 
-  const api = { equivalent };
+  /** Función de x para graficar, o null si no se entiende. */
+  function curve(text) {
+    try {
+      const { fn, vars } = compile(text);
+      if ([...vars].some((v) => v !== "x")) return null;
+      return (x) => fn({ x });
+    } catch (_) { return null; }
+  }
+
+  const api = { equivalent, curve };
   if (typeof module !== "undefined") module.exports = api;
   else window.TritonMath = api;
 })();
