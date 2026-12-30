@@ -1,0 +1,3 @@
+[submodule "Neptuno-ai"]
+	path = Neptuno-ai
+	url = https://github.com/Neptuno-ai/Neptuno-ai.git
