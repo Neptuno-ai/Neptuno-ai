@@ -142,9 +142,23 @@
     return out;
   }
 
-  function svg(graph) {
+  function svg(graph, extraPoints) {
     const g = graph && clean(graph);
     if (!g) return "";
+    // Incorporar puntos interactivos (overrides de posición o puntos nuevos)
+    if (Array.isArray(extraPoints)) {
+      for (const ep of extraPoints.slice(0, 20)) {
+        const x = num(ep.x), y = num(ep.y);
+        if (x === null || y === null) continue;
+        const name = label(ep.name || "P");
+        const existing = g.points.find((p) => p.name === name);
+        if (existing) {
+          existing.v = [x, y];
+        } else {
+          g.points.push({ v: [x, y], name });
+        }
+      }
+    }
     const three = [...g.points.map((p) => p.v), ...g.segments.flatMap((s) => [s.from, s.to])].some((v) => v.length === 3);
     const names = [...g.curves.map((c) => c.name || c.expr), ...g.points.map(coords)].join(", ");
     let attrs = `class="t-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Gráfico: " + names)}"`;
@@ -160,7 +174,8 @@
   }
 
   /** Hace el SVG interactivo: zoom con rueda/pellizco y pan con arrastre. Doble clic restaura.
-      Los puntos (círculos) son arrastrables. Clic corto en fondo coloca un punto nuevo. */
+      Los puntos (círculos) son arrastrables. Clic corto en fondo coloca un punto nuevo. 
+      Las posiciones se sincronizan con svg._interactiveData.points si está presente. */
   function makeInteractive(svg) {
     if (!svg || svg.dataset.interactive === "1") return;
     svg.dataset.interactive = "1";
@@ -222,6 +237,20 @@
       update();
     }
 
+    // Sincronizar punto con el modelo de datos interactivo (si existe)
+    function syncPoint(name, math) {
+      const data = svg._interactiveData;
+      if (!data || !Array.isArray(data.points) || !math || !name) return;
+      const [x, y] = math.map((n) => Number(n.toFixed(2)));
+      let found = data.points.find((p) => p.name === name);
+      if (found) {
+        found.x = x;
+        found.y = y;
+      } else {
+        data.points.push({ name, x, y });
+      }
+    }
+
     // Zoom con rueda del mouse
     svg.addEventListener("wheel", (e) => {
       e.preventDefault();
@@ -239,7 +268,12 @@
     let startX = 0, startY = 0, startVX = 0, startVY = 0;
     let pointerStart = null; // para detectar click vs drag
     let pinchStartDist = 0, pinchStartView = null, pinchMid = null;
-    let pointCounter = 1;
+    // Contador de puntos nuevos: continuar desde los N existentes
+    const existingNs = Array.from(svg.querySelectorAll("text")).map((t) => {
+      const m = (t.textContent || "").match(/^N(\d+)/);
+      return m ? Number(m[1]) : 0;
+    });
+    let pointCounter = Math.max(0, ...existingNs, 0) + 1;
 
     function getDist(p1, p2) {
       return Math.hypot(p1.x - p2.x, p1.y - p2.y);
@@ -333,6 +367,11 @@
 
     const endPointer = (e) => {
       if (draggingPoint) {
+        // Sincronizar posición final del punto arrastrado
+        const pos = { x: parseFloat(draggingPoint.circle.getAttribute("cx")), y: parseFloat(draggingPoint.circle.getAttribute("cy")) };
+        const math = svgToMath(pos.x, pos.y);
+        const name = draggingPoint.label?.dataset.pointName;
+        if (name && math) syncPoint(name, math);
         draggingPoint = null;
         return;
       }
@@ -360,6 +399,7 @@
             text.setAttribute("y", (pos.y - 7).toFixed(1));
             svg.appendChild(circle);
             svg.appendChild(text);
+            syncPoint(name, math);
           }
         }
       }
