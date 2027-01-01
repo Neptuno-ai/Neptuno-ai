@@ -145,5 +145,70 @@
     return `<svg class="t-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Gráfico: " + names)}">${three ? space(g) : flat(g)}</svg>`;
   }
 
-  window.TritonGrafico = { svg };
+  /** Hace el SVG interactivo: zoom con rueda/pellizco y pan con arrastre. Doble clic restaura. */
+  function makeInteractive(svg) {
+    if (!svg || svg.dataset.interactive === "1") return;
+    svg.dataset.interactive = "1";
+    svg.style.cursor = "grab";
+    svg.style.touchAction = "none";
+    svg.style.userSelect = "none";
+
+    const W0 = 420, H0 = 300;
+    let viewBox = { x: 0, y: 0, w: W0, h: H0 };
+    const update = () => svg.setAttribute("viewBox", `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+
+    // Zoom con rueda del mouse
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width) * viewBox.w + viewBox.x;
+      const my = ((e.clientY - rect.top) / rect.height) * viewBox.h + viewBox.y;
+      const factor = e.deltaY < 0 ? 0.85 : 1.15;
+      const newW = Math.max(50, Math.min(2000, viewBox.w * factor));
+      const newH = Math.max(35, Math.min(1400, viewBox.h * factor));
+      viewBox.x = mx - (mx - viewBox.x) * (newW / viewBox.w);
+      viewBox.y = my - (my - viewBox.y) * (newH / viewBox.h);
+      viewBox.w = newW;
+      viewBox.h = newH;
+      update();
+    }, { passive: false });
+
+    // Pan con arrastre (mouse o dedo)
+    let panning = false;
+    let startX = 0, startY = 0, startVX = 0, startVY = 0;
+    svg.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      panning = true;
+      svg.style.cursor = "grabbing";
+      svg.setPointerCapture(e.pointerId);
+      startX = e.clientX;
+      startY = e.clientY;
+      startVX = viewBox.x;
+      startVY = viewBox.y;
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!panning) return;
+      const rect = svg.getBoundingClientRect();
+      const dx = ((e.clientX - startX) / rect.width) * viewBox.w;
+      const dy = ((e.clientY - startY) / rect.height) * viewBox.h;
+      viewBox.x = startVX - dx;
+      viewBox.y = startVY - dy;
+      update();
+    });
+    const endPan = () => {
+      panning = false;
+      svg.style.cursor = "grab";
+    };
+    svg.addEventListener("pointerup", endPan);
+    svg.addEventListener("pointercancel", endPan);
+    svg.addEventListener("pointerleave", endPan);
+
+    // Doble clic / doble toque restaura la vista original
+    svg.addEventListener("dblclick", () => {
+      viewBox = { x: 0, y: 0, w: W0, h: H0 };
+      update();
+    });
+  }
+
+  window.TritonGrafico = { svg, makeInteractive };
 })();

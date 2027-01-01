@@ -333,6 +333,7 @@
       <button type="button" class="t-link" data-do="clear">Limpiar</button></details>`;
     board.innerHTML = html;
     setupScratch(board.querySelector("canvas"), k);
+    document.querySelectorAll("#board .t-graph").forEach((svg) => window.TritonGrafico.makeInteractive?.(svg));
     T().renderMath(board);
   }
 

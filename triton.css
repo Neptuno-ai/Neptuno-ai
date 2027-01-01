@@ -103,7 +103,7 @@
 .t-formula dl div { display: flex; gap: 10px; align-items: baseline; border-top: 1px dashed #DCE3EC; padding: 2px 0; }
 .t-formula dt { flex: 0 0 auto; min-width: 48px; max-width: 45%; font-weight: 700; color: #0B4F8A; }
 .t-formula dd { min-width: 0; }
-.t-graph { display: block; width: 100%; max-width: 460px; height: auto; margin: 10px auto 0; font-family: var(--font-ui); font-size: 11px; }
+.t-graph { display: block; width: 100%; max-width: 460px; height: auto; margin: 10px auto 0; font-family: var(--font-ui); font-size: 11px; cursor: grab; touch-action: none; user-select: none; }
 
 /* Práctica */
 .t-tag { font-family: var(--font-ui); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #0369A1; background: #E0F2FE; border-radius: 6px; padding: 2px 6px; vertical-align: middle; }

@@ -21,7 +21,7 @@ La IA debe leerlo al inicio de cada sesión y usarlo como guía principal.
 ## Objetivos actuales – Tritón (suite de aprendizaje)
 
 ### Fase 1 – Gráficos interactivos básicos (prioridad alta)
-- [ ] 1. Hacer que el gráfico 2D actual sea interactivo (zoom + pan con mouse/dedo).
+- [x] 1. Hacer que el gráfico 2D actual sea interactivo (zoom + pan con mouse/dedo). (parcial: zoom/pan/reset básicos)
 - [ ] 2. Permitir colocar y arrastrar puntos en el plano cartesiano.
 - [ ] 3. Permitir trazar segmentos/líneas entre puntos de forma interactiva.
 - [ ] 4. Añadir controles básicos (mostrar/ocultar ejes, cuadrícula y leyenda).
@@ -50,9 +50,11 @@ La IA debe leerlo al inicio de cada sesión y usarlo como guía principal.
 ## Estado de avance
 
 ### En progreso
-- (ninguno todavía)
+- 1. Gráficos interactivos básicos (zoom + pan implementado, pulir pendiente)
 
 ### Completados
+- (ninguno todavía)
+
 - (ninguno todavía)
 
 ---
