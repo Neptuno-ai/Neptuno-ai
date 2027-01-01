@@ -53,7 +53,7 @@
   const dot = (at) => `<circle cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="4.5" fill="#B4232A"/>`;
   const coords = (p) => `${p.name}(${p.v.join(", ")})`;
 
-  function flat(g) {
+  function computeRanges(g) {
     const all = [...g.points.map((p) => p.v), ...g.segments.flatMap((s) => [s.from, s.to])];
     const xr = g.x || (all.length ? fit(all.map((v) => v[0])) : [-5, 5]);
     let yr = g.y;
@@ -68,6 +68,11 @@
       }
       yr = ys.length ? fit(ys) : [-5, 5];
     }
+    return { xr, yr };
+  }
+
+  function flat(g) {
+    const { xr, yr } = computeRanges(g);
     const sx = (x) => PAD + ((x - xr[0]) / (xr[1] - xr[0])) * (W - 2 * PAD);
     const sy = (y) => H - PAD - ((y - yr[0]) / (yr[1] - yr[0])) * (H - 2 * PAD);
     const at = (v) => [sx(v[0]), sy(v[1])];
@@ -107,7 +112,7 @@
       if (s.name) out += write([(sx(s.from[0]) + sx(s.to[0])) / 2 + 6, (sy(s.from[1]) + sy(s.to[1])) / 2 - 6], s.name, "#15803D");
     }
     for (const p of g.points) out += dot(at(p.v)) + write([sx(p.v[0]) + 7, sy(p.v[1]) - 7], coords(p), "#1D2B45");
-    return out;
+    return { html: out, xr, yr };
   }
 
   // Vista isométrica: x hacia abajo a la izquierda, y a la derecha, z arriba.
@@ -142,11 +147,20 @@
     if (!g) return "";
     const three = [...g.points.map((p) => p.v), ...g.segments.flatMap((s) => [s.from, s.to])].some((v) => v.length === 3);
     const names = [...g.curves.map((c) => c.name || c.expr), ...g.points.map(coords)].join(", ");
-    return `<svg class="t-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Gráfico: " + names)}">${three ? space(g) : flat(g)}</svg>`;
+    let attrs = `class="t-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Gráfico: " + names)}"`;
+    let inner;
+    if (three) {
+      inner = space(g);
+    } else {
+      const { html, xr, yr } = flat(g);
+      inner = html;
+      attrs += ` data-xr0="${xr[0]}" data-xr1="${xr[1]}" data-yr0="${yr[0]}" data-yr1="${yr[1]}"`;
+    }
+    return `<svg ${attrs}>${inner}</svg>`;
   }
 
   /** Hace el SVG interactivo: zoom con rueda/pellizco y pan con arrastre. Doble clic restaura.
-      Los puntos (círculos) son arrastrables. */
+      Los puntos (círculos) son arrastrables. Clic corto en fondo coloca un punto nuevo. */
   function makeInteractive(svg) {
     if (!svg || svg.dataset.interactive === "1") return;
     svg.dataset.interactive = "1";
@@ -186,6 +200,18 @@
       return pt.matrixTransform(ctm.inverse());
     }
 
+    // Conversión SVG user coords → coordenadas matemáticas (solo 2D)
+    function svgToMath(sx, sy) {
+      const xr0 = parseFloat(svg.dataset.xr0);
+      const xr1 = parseFloat(svg.dataset.xr1);
+      const yr0 = parseFloat(svg.dataset.yr0);
+      const yr1 = parseFloat(svg.dataset.yr1);
+      if (![xr0, xr1, yr0, yr1].every(Number.isFinite)) return null;
+      const x = xr0 + ((sx - PAD) / (W - 2 * PAD)) * (xr1 - xr0);
+      const y = yr1 - ((sy - PAD) / (H - 2 * PAD)) * (yr1 - yr0);
+      return [x, y];
+    }
+
     function zoomAt(mx, my, factor) {
       const newW = Math.max(W0 / MAX_ZOOM, Math.min(W0 / MIN_ZOOM, viewBox.w * factor));
       const newH = Math.max(H0 / MAX_ZOOM, Math.min(H0 / MIN_ZOOM, viewBox.h * factor));
@@ -206,15 +232,29 @@
       zoomAt(mx, my, factor);
     }, { passive: false });
 
-    // Pan + pinch + drag de puntos
+    // Pan + pinch + drag de puntos + click para nuevo punto
     const pointers = new Map();
     let panning = false;
     let draggingPoint = null;
     let startX = 0, startY = 0, startVX = 0, startVY = 0;
+    let pointerStart = null; // para detectar click vs drag
     let pinchStartDist = 0, pinchStartView = null, pinchMid = null;
+    let pointCounter = 1;
 
     function getDist(p1, p2) {
       return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    }
+
+    function updatePointLabel(circle, labelEl, pos) {
+      if (!labelEl) return;
+      const math = svgToMath(pos.x, pos.y);
+      if (math) {
+        const [x, y] = math.map((n) => Number(n.toFixed(2)));
+        const name = labelEl.dataset.pointName || "P";
+        labelEl.textContent = `${name}(${x}, ${y})`;
+      }
+      labelEl.setAttribute("x", (pos.x + 7).toFixed(1));
+      labelEl.setAttribute("y", (pos.y - 7).toFixed(1));
     }
 
     svg.addEventListener("pointerdown", (e) => {
@@ -222,12 +262,19 @@
       const target = e.target;
       if (target.tagName === "circle") {
         // Arrastrar punto
-        draggingPoint = { circle: target, label: target.nextElementSibling?.tagName === "text" ? target.nextElementSibling : null };
+        const label = target.nextElementSibling?.tagName === "text" ? target.nextElementSibling : null;
+        if (label && !label.dataset.pointName) {
+          // Extraer nombre aproximado del texto actual
+          const m = (label.textContent || "").match(/^([^(]*)/);
+          label.dataset.pointName = (m && m[1].trim()) || "P";
+        }
+        draggingPoint = { circle: target, label };
         svg.setPointerCapture(e.pointerId);
         e.stopPropagation();
         return;
       }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pointerStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
       if (pointers.size === 1) {
         panning = true;
         svg.style.cursor = "grabbing";
@@ -256,10 +303,7 @@
         const pos = clientToSVG(e.clientX, e.clientY);
         draggingPoint.circle.setAttribute("cx", pos.x.toFixed(1));
         draggingPoint.circle.setAttribute("cy", pos.y.toFixed(1));
-        if (draggingPoint.label) {
-          draggingPoint.label.setAttribute("x", (pos.x + 7).toFixed(1));
-          draggingPoint.label.setAttribute("y", (pos.y - 7).toFixed(1));
-        }
+        updatePointLabel(draggingPoint.circle, draggingPoint.label, pos);
         return;
       }
       if (!pointers.has(e.pointerId)) return;
@@ -292,6 +336,34 @@
         draggingPoint = null;
         return;
       }
+      // Detectar click corto para colocar punto (solo si no hubo movimiento significativo y un solo pointer)
+      if (pointerStart && pointerStart.id === e.pointerId && pointers.size <= 1) {
+        const dist = Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y);
+        if (dist < 6 && (e.target === svg || (e.target.tagName !== "circle" && e.target.closest("svg") === svg))) {
+          // Clic en fondo: colocar punto nuevo
+          const pos = clientToSVG(e.clientX, e.clientY);
+          const math = svgToMath(pos.x, pos.y);
+          if (math) {
+            const name = "N" + pointCounter++;
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", pos.x.toFixed(1));
+            circle.setAttribute("cy", pos.y.toFixed(1));
+            circle.setAttribute("r", "4.5");
+            circle.setAttribute("fill", "#B4232A");
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute("fill", "#1D2B45");
+            text.setAttribute("text-anchor", "start");
+            text.dataset.pointName = name;
+            const [x, y] = math.map((n) => Number(n.toFixed(2)));
+            text.textContent = `${name}(${x}, ${y})`;
+            text.setAttribute("x", (pos.x + 7).toFixed(1));
+            text.setAttribute("y", (pos.y - 7).toFixed(1));
+            svg.appendChild(circle);
+            svg.appendChild(text);
+          }
+        }
+      }
+      pointerStart = null;
       pointers.delete(e.pointerId);
       if (pointers.size < 2) {
         pinchStartDist = 0;
