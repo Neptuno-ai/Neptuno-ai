@@ -7,7 +7,7 @@
 
   const W = 420, H = 300, PAD = 26, LIMIT = 1000;
   const COLORS = ["#0369A1", "#B4232A", "#15803D"];
-  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" }[ch]));
   const num = (v) => (v !== null && v !== "" && Number.isFinite(Number(v)) && Math.abs(Number(v)) <= LIMIT ? Number(v) : null);
   const label = (v) => String(v ?? "").trim().slice(0, 24);
   const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
@@ -145,7 +145,8 @@
     return `<svg class="t-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc("Gráfico: " + names)}">${three ? space(g) : flat(g)}</svg>`;
   }
 
-  /** Hace el SVG interactivo: zoom con rueda/pellizco y pan con arrastre. Doble clic restaura. */
+  /** Hace el SVG interactivo: zoom con rueda/pellizco y pan con arrastre. Doble clic restaura.
+      Los puntos (círculos) son arrastrables. */
   function makeInteractive(svg) {
     if (!svg || svg.dataset.interactive === "1") return;
     svg.dataset.interactive = "1";
@@ -155,7 +156,45 @@
 
     const W0 = 420, H0 = 300;
     let viewBox = { x: 0, y: 0, w: W0, h: H0 };
-    const update = () => svg.setAttribute("viewBox", `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    const MIN_ZOOM = 0.25, MAX_ZOOM = 6; // relativo al original
+    const update = () => {
+      svg.setAttribute("viewBox", `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+      updateScale();
+    };
+
+    // Indicador de escala
+    const scaleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    scaleText.setAttribute("x", "8");
+    scaleText.setAttribute("y", "16");
+    scaleText.setAttribute("fill", "#52627A");
+    scaleText.setAttribute("font-size", "12");
+    scaleText.setAttribute("font-family", "var(--font-ui), sans-serif");
+    scaleText.setAttribute("pointer-events", "none");
+    svg.appendChild(scaleText);
+    const updateScale = () => {
+      const zoom = (W0 / viewBox.w).toFixed(1);
+      scaleText.textContent = `${zoom}×`;
+    };
+    updateScale();
+
+    function clientToSVG(clientX, clientY) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return { x: 0, y: 0 };
+      return pt.matrixTransform(ctm.inverse());
+    }
+
+    function zoomAt(mx, my, factor) {
+      const newW = Math.max(W0 / MAX_ZOOM, Math.min(W0 / MIN_ZOOM, viewBox.w * factor));
+      const newH = Math.max(H0 / MAX_ZOOM, Math.min(H0 / MIN_ZOOM, viewBox.h * factor));
+      viewBox.x = mx - (mx - viewBox.x) * (newW / viewBox.w);
+      viewBox.y = my - (my - viewBox.y) * (newH / viewBox.h);
+      viewBox.w = newW;
+      viewBox.h = newH;
+      update();
+    }
 
     // Zoom con rueda del mouse
     svg.addEventListener("wheel", (e) => {
@@ -164,44 +203,107 @@
       const mx = ((e.clientX - rect.left) / rect.width) * viewBox.w + viewBox.x;
       const my = ((e.clientY - rect.top) / rect.height) * viewBox.h + viewBox.y;
       const factor = e.deltaY < 0 ? 0.85 : 1.15;
-      const newW = Math.max(50, Math.min(2000, viewBox.w * factor));
-      const newH = Math.max(35, Math.min(1400, viewBox.h * factor));
-      viewBox.x = mx - (mx - viewBox.x) * (newW / viewBox.w);
-      viewBox.y = my - (my - viewBox.y) * (newH / viewBox.h);
-      viewBox.w = newW;
-      viewBox.h = newH;
-      update();
+      zoomAt(mx, my, factor);
     }, { passive: false });
 
-    // Pan con arrastre (mouse o dedo)
+    // Pan + pinch + drag de puntos
+    const pointers = new Map();
     let panning = false;
+    let draggingPoint = null;
     let startX = 0, startY = 0, startVX = 0, startVY = 0;
+    let pinchStartDist = 0, pinchStartView = null, pinchMid = null;
+
+    function getDist(p1, p2) {
+      return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    }
+
     svg.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 && e.pointerType === "mouse") return;
-      panning = true;
-      svg.style.cursor = "grabbing";
-      svg.setPointerCapture(e.pointerId);
-      startX = e.clientX;
-      startY = e.clientY;
-      startVX = viewBox.x;
-      startVY = viewBox.y;
+      const target = e.target;
+      if (target.tagName === "circle") {
+        // Arrastrar punto
+        draggingPoint = { circle: target, label: target.nextElementSibling?.tagName === "text" ? target.nextElementSibling : null };
+        svg.setPointerCapture(e.pointerId);
+        e.stopPropagation();
+        return;
+      }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        panning = true;
+        svg.style.cursor = "grabbing";
+        svg.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        startVX = viewBox.x;
+        startVY = viewBox.y;
+      } else if (pointers.size === 2) {
+        panning = false;
+        const pts = [...pointers.values()];
+        pinchStartDist = getDist(pts[0], pts[1]);
+        pinchStartView = { ...viewBox };
+        const rect = svg.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        pinchMid = {
+          x: ((midX - rect.left) / rect.width) * viewBox.w + viewBox.x,
+          y: ((midY - rect.top) / rect.height) * viewBox.h + viewBox.y
+        };
+      }
     });
+
     svg.addEventListener("pointermove", (e) => {
-      if (!panning) return;
-      const rect = svg.getBoundingClientRect();
-      const dx = ((e.clientX - startX) / rect.width) * viewBox.w;
-      const dy = ((e.clientY - startY) / rect.height) * viewBox.h;
-      viewBox.x = startVX - dx;
-      viewBox.y = startVY - dy;
-      update();
+      if (draggingPoint) {
+        const pos = clientToSVG(e.clientX, e.clientY);
+        draggingPoint.circle.setAttribute("cx", pos.x.toFixed(1));
+        draggingPoint.circle.setAttribute("cy", pos.y.toFixed(1));
+        if (draggingPoint.label) {
+          draggingPoint.label.setAttribute("x", (pos.x + 7).toFixed(1));
+          draggingPoint.label.setAttribute("y", (pos.y - 7).toFixed(1));
+        }
+        return;
+      }
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinchStartDist > 0) {
+        const pts = [...pointers.values()];
+        const dist = getDist(pts[0], pts[1]);
+        const factor = pinchStartDist / dist;
+        const newW = Math.max(W0 / MAX_ZOOM, Math.min(W0 / MIN_ZOOM, pinchStartView.w * factor));
+        const newH = Math.max(H0 / MAX_ZOOM, Math.min(H0 / MIN_ZOOM, pinchStartView.h * factor));
+        viewBox.w = newW;
+        viewBox.h = newH;
+        viewBox.x = pinchMid.x - (pinchMid.x - pinchStartView.x) * (newW / pinchStartView.w);
+        viewBox.y = pinchMid.y - (pinchMid.y - pinchStartView.y) * (newH / pinchStartView.h);
+        update();
+        return;
+      }
+      if (panning && pointers.size === 1) {
+        const rect = svg.getBoundingClientRect();
+        const dx = ((e.clientX - startX) / rect.width) * viewBox.w;
+        const dy = ((e.clientY - startY) / rect.height) * viewBox.h;
+        viewBox.x = startVX - dx;
+        viewBox.y = startVY - dy;
+        update();
+      }
     });
-    const endPan = () => {
-      panning = false;
-      svg.style.cursor = "grab";
+
+    const endPointer = (e) => {
+      if (draggingPoint) {
+        draggingPoint = null;
+        return;
+      }
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) {
+        pinchStartDist = 0;
+      }
+      if (pointers.size === 0) {
+        panning = false;
+        svg.style.cursor = "grab";
+      }
     };
-    svg.addEventListener("pointerup", endPan);
-    svg.addEventListener("pointercancel", endPan);
-    svg.addEventListener("pointerleave", endPan);
+    svg.addEventListener("pointerup", endPointer);
+    svg.addEventListener("pointercancel", endPointer);
+    svg.addEventListener("pointerleave", endPointer);
 
     // Doble clic / doble toque restaura la vista original
     svg.addEventListener("dblclick", () => {
