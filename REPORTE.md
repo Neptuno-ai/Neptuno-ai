@@ -2,13 +2,13 @@
 
 **Fecha de este reporte:** 2027-01-01
 **Rama:** `experimento-ia`
-**Estado general:** Avance en Fase 1 de gráficos interactivos (objetivo 2 avanzado: colocación de puntos nuevos)
+**Estado general:** Avance en Fase 1 de gráficos interactivos (objetivo 2 avanzado: puntos persistentes a través de redraws)
 
 ---
 
 ## 1. Resumen de la sesión
 
-Tercera sesión de trabajo autónomo. Se continuó el objetivo 2: ahora es posible colocar puntos nuevos en el plano 2D mediante un clic corto en el fondo del gráfico. Los puntos (nuevos y existentes) muestran etiquetas actualizadas con coordenadas matemáticas aproximadas al arrastrarlos o al colocarlos. Se añadieron atributos de datos al SVG con los rangos del plano para permitir la conversión inversa de coordenadas. El zoom/pan/pinch y el arrastre existente se mantienen intactos. La generación estática y el resto de la lección no se alteraron.
+Cuarta sesión de trabajo autónomo. Se continuó el objetivo 2: ahora los puntos colocados o arrastrados en el gráfico 2D se persisten en `lesson.interactivePoints` y se reaplican al regenerar el SVG (sobreviven a `redraw` de la lección). El zoom/pan/pinch, el arrastre visual y la colocación por clic corto se mantienen. Se añadió sincronización al modelo de datos en `makeInteractive`. No se tocaron otros objetivos ni se rompió la generación estática.
 
 ---
 
@@ -17,7 +17,7 @@ Tercera sesión de trabajo autónomo. Se continuó el objetivo 2: ahora es posib
 | Objetivo | Estado | Comentario |
 |----------|--------|------------|
 | 1. Hacer que el gráfico 2D actual sea interactivo (zoom + pan con mouse/dedo). | Parcial (casi completo) | Sin cambios en esta sesión. Funcionalidad previa preservada. |
-| 2. Permitir colocar y arrastrar puntos en el plano cartesiano. | Parcial | Arrastre mejorado (etiquetas con coords). Colocación de puntos nuevos por clic corto implementada (solo visual, no persistente al redibujar). Falta modelo de datos para persistencia. |
+| 2. Permitir colocar y arrastrar puntos en el plano cartesiano. | Parcial | Arrastre y colocación funcionan. Ahora las posiciones (nuevas y movidas) se guardan en el objeto lesson y se reaplican en cada render. Falta eliminar puntos y controles adicionales. |
 | 3. Permitir trazar segmentos/líneas entre puntos de forma interactiva. | No tocado | - |
 | 4. Añadir controles básicos (mostrar/ocultar ejes, cuadrícula y leyenda). | No tocado | - |
 
@@ -31,7 +31,8 @@ Tercera sesión de trabajo autónomo. Se continuó el objetivo 2: ahora es posib
 - (ninguno)
 
 ### Archivos modificados
-- `triton-grafico.js`: Refactor menor para exponer rangos (data-xr0 etc. en el SVG 2D). En `makeInteractive`: conversión SVG→matemáticas, actualización de etiquetas de puntos con coordenadas, y colocación de puntos nuevos en clic corto (<6px) sobre el fondo. Función idempotente preservada.
+- `triton-grafico.js`: `svg()` ahora acepta `extraPoints` opcional y los fusiona (overrides por nombre o añade nuevos). En `makeInteractive`: función `syncPoint` que actualiza `svg._interactiveData.points`, contador de N# continuo, sync al finalizar arrastre o al colocar punto nuevo. Función idempotente preservada.
+- `triton-leccion.js`: En `formulaHTML` se pasa `lesson.interactivePoints` a `svg()`. Tras render, se inicializa el array si falta y se adjunta `svg._interactiveData = { points: ... }` antes de llamar `makeInteractive`. El resto de la lección se mantiene.
 
 ### Archivos eliminados
 - (ninguno)
@@ -40,35 +41,36 @@ Tercera sesión de trabajo autónomo. Se continuó el objetivo 2: ahora es posib
 
 ## 4. Estado actual del proyecto
 
-Los gráficos 2D de Tritón permiten exploración (zoom/pan/pinch) y manipulación básica de puntos: arrastrar existentes o colocar nuevos con un clic. Las etiquetas reflejan coordenadas aproximadas. Los cambios son solo visuales en el SVG actual; un redibujado de la lección los pierde. El contrato JSON de la IA no cambió. Los gráficos 3D reciben el tratamiento de arrastre pero no la colocación de nuevos (sin rangos 2D).
+Los gráficos 2D de Tritón permiten exploración (zoom/pan/pinch) y manipulación de puntos que ahora sobreviven a los redraws de la lección (dentro de la sesión de la página, y potencialmente al save si se serializa el objeto lesson). Las etiquetas muestran coordenadas. Los cambios son ligeros y no alteran el contrato JSON de la IA. Los gráficos 3D no reciben la colocación de nuevos puntos.
 
 ---
 
 ## 5. Trabajo dejado a medias / pendiente inmediato
 
-- Los puntos nuevos y las posiciones arrastradas no se persisten: se pierden al volver a renderizar la lección (TritonLeccion.redraw).
-- No hay forma de eliminar puntos o de seleccionarlos para otras acciones.
-- El clic para colocar punto puede interferir ligeramente con el inicio del pan (aceptable por ahora).
-- No hay controles de UI todavía (objetivo 4).
-- El mapeo de coordenadas es aproximado (2 decimales) y depende de los rangos calculados al generar el SVG.
+- No hay forma de eliminar puntos colocados o de resetear las posiciones interactivas.
+- El save explícito no se llama al mover/colocar puntos (se persiste en el objeto, pero el localStorage se actualiza en otras acciones de la lección).
+- El clic para colocar punto puede interferir ligeramente con el inicio del pan (aceptable).
+- No hay controles de UI (objetivo 4).
+- El mapeo de coordenadas sigue siendo aproximado (2 decimales).
 
 ---
 
 ## 6. Próximos pasos recomendados
 
-1. Considerar un modelo ligero de puntos interactivos (array en el SVG o en memoria) que sobreviva o se pueda reaplicar tras redraw, para completar el objetivo 2.
-2. Añadir controles básicos de visibilidad (objetivo 4): botones o toggles para ejes, cuadrícula y leyenda.
-3. Probar el comportamiento táctil (clic vs arrastre vs pinch) en dispositivo real.
-4. Avanzar hacia trazado de segmentos (objetivo 3) una vez los puntos sean más estables.
+1. Añadir forma de eliminar un punto (ej. doble clic sobre el punto o botón) para completar mejor el objetivo 2.
+2. Llamar a `T().save()` después de sincronizar puntos para persistencia entre recargas.
+3. Añadir controles básicos de visibilidad (objetivo 4): toggles para ejes, cuadrícula y leyenda.
+4. Probar el comportamiento táctil en dispositivo real.
+5. Avanzar hacia trazado de segmentos (objetivo 3) una vez los puntos sean estables.
 
 ---
 
 ## 7. Notas para la siguiente sesión
 
 - `makeInteractive` sigue siendo idempotente (`dataset.interactive`).
-- Los rangos del plano se almacenan en `data-xr0`, `data-xr1`, `data-yr0`, `data-yr1` del elemento SVG (solo 2D).
-- Los puntos nuevos se nombran N1, N2… y se añaden como hermanos de los existentes.
-- Si se quiere persistir, una opción es interceptar el redraw o guardar overrides en el objeto lesson.graph.
+- Los rangos del plano se almacenan en `data-xr0` etc. del SVG (solo 2D).
+- Los puntos interactivos viven en `lesson.interactivePoints` (array de `{name, x, y}`) y se fusionan al generar el SVG.
+- `svg._interactiveData` se adjunta en el render de la lección.
 - Preferir cambios pequeños. El stack vanilla se mantiene.
 - La llamada a `TritonGrafico.makeInteractive` en `triton-leccion.js` sigue siendo el punto de activación.
 
