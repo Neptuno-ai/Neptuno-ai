@@ -175,6 +175,7 @@
 
   /** Hace el SVG interactivo: zoom con rueda/pellizco y pan con arrastre. Doble clic restaura.
       Los puntos (círculos) son arrastrables. Clic corto en fondo coloca un punto nuevo. 
+      Doble clic en un punto lo elimina (si está en los interactivos).
       Las posiciones se sincronizan con svg._interactiveData.points si está presente. */
   function makeInteractive(svg) {
     if (!svg || svg.dataset.interactive === "1") return;
@@ -249,6 +250,26 @@
       } else {
         data.points.push({ name, x, y });
       }
+      // Persistencia inmediata
+      try {
+        if (window.Triton && typeof window.Triton.save === "function") window.Triton.save();
+      } catch (_) {}
+    }
+
+    // Eliminar punto interactivo
+    function deletePoint(circle, label) {
+      if (!circle) return;
+      const name = label?.dataset.pointName;
+      const data = svg._interactiveData;
+      if (name && data && Array.isArray(data.points)) {
+        const idx = data.points.findIndex((p) => p.name === name);
+        if (idx >= 0) data.points.splice(idx, 1);
+        try {
+          if (window.Triton && typeof window.Triton.save === "function") window.Triton.save();
+        } catch (_) {}
+      }
+      circle.remove();
+      if (label) label.remove();
     }
 
     // Zoom con rueda del mouse
@@ -417,8 +438,18 @@
     svg.addEventListener("pointercancel", endPointer);
     svg.addEventListener("pointerleave", endPointer);
 
-    // Doble clic / doble toque restaura la vista original
-    svg.addEventListener("dblclick", () => {
+    // Doble clic: en punto → eliminar; en fondo → restaurar vista
+    svg.addEventListener("dblclick", (e) => {
+      if (e.target.tagName === "circle") {
+        const label = e.target.nextElementSibling?.tagName === "text" ? e.target.nextElementSibling : null;
+        if (label && !label.dataset.pointName) {
+          const m = (label.textContent || "").match(/^([^(]*)/);
+          label.dataset.pointName = (m && m[1].trim()) || "P";
+        }
+        deletePoint(e.target, label);
+        e.stopPropagation();
+        return;
+      }
       viewBox = { x: 0, y: 0, w: W0, h: H0 };
       update();
     });
