@@ -22,7 +22,7 @@ La IA debe leerlo al inicio de cada sesión y usarlo como guía principal.
 
 ### Fase 1 – Gráficos interactivos básicos (prioridad alta)
 - [x] 1. Hacer que el gráfico 2D actual sea interactivo (zoom + pan con mouse/dedo). (parcial: zoom/pan/reset básicos)
-- [ ] 2. Permitir colocar y arrastrar puntos en el plano cartesiano.
+- [x] 2. Permitir colocar y arrastrar puntos en el plano cartesiano. (parcial: arrastre + colocación + persistencia básica en redraw)
 - [ ] 3. Permitir trazar segmentos/líneas entre puntos de forma interactiva.
 - [ ] 4. Añadir controles básicos (mostrar/ocultar ejes, cuadrícula y leyenda).
 
@@ -51,10 +51,9 @@ La IA debe leerlo al inicio de cada sesión y usarlo como guía principal.
 
 ### En progreso
 - 1. Gráficos interactivos básicos (zoom + pan implementado, pulir pendiente)
+- 2. Colocar y arrastrar puntos (básico + persistencia en redraw implementada)
 
 ### Completados
-- (ninguno todavía)
-
 - (ninguno todavía)
 
 ---
