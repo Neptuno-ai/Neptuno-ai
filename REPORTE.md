@@ -2,13 +2,13 @@
 
 **Fecha de este reporte:** 2027-01-01
 **Rama:** `experimento-ia`
-**Estado general:** Avance en Fase 1 de gráficos interactivos (objetivo 1 pulido, objetivo 2 iniciado)
+**Estado general:** Avance en Fase 1 de gráficos interactivos (objetivo 2 avanzado: colocación de puntos nuevos)
 
 ---
 
 ## 1. Resumen de la sesión
 
-Segunda sesión de trabajo autónomo. Se pulió el zoom/pan del objetivo 1: límites razonables de zoom (0.25× a 6×), indicador de escala en la esquina superior izquierda, y soporte básico de pinch-to-zoom táctil (dos dedos). Además, se inició el objetivo 2: los puntos existentes (círculos) ahora son arrastrables con el mouse o el dedo; al arrastrarlos se mueve también su etiqueta. La generación estática de SVG y el resto de la lección permanecen intactos.
+Tercera sesión de trabajo autónomo. Se continuó el objetivo 2: ahora es posible colocar puntos nuevos en el plano 2D mediante un clic corto en el fondo del gráfico. Los puntos (nuevos y existentes) muestran etiquetas actualizadas con coordenadas matemáticas aproximadas al arrastrarlos o al colocarlos. Se añadieron atributos de datos al SVG con los rangos del plano para permitir la conversión inversa de coordenadas. El zoom/pan/pinch y el arrastre existente se mantienen intactos. La generación estática y el resto de la lección no se alteraron.
 
 ---
 
@@ -16,8 +16,8 @@ Segunda sesión de trabajo autónomo. Se pulió el zoom/pan del objetivo 1: lím
 
 | Objetivo | Estado | Comentario |
 |----------|--------|------------|
-| 1. Hacer que el gráfico 2D actual sea interactivo (zoom + pan con mouse/dedo). | Parcial (casi completo) | Zoom con rueda y pinch, pan, reset con doble clic, límites, indicador de escala. Falta pulir posibles edge cases en pinch y posible botón de controles. |
-| 2. Permitir colocar y arrastrar puntos en el plano cartesiano. | Parcial | Arrastre de puntos existentes implementado. Falta poder colocar puntos nuevos y mapear de vuelta a coordenadas matemáticas. |
+| 1. Hacer que el gráfico 2D actual sea interactivo (zoom + pan con mouse/dedo). | Parcial (casi completo) | Sin cambios en esta sesión. Funcionalidad previa preservada. |
+| 2. Permitir colocar y arrastrar puntos en el plano cartesiano. | Parcial | Arrastre mejorado (etiquetas con coords). Colocación de puntos nuevos por clic corto implementada (solo visual, no persistente al redibujar). Falta modelo de datos para persistencia. |
 | 3. Permitir trazar segmentos/líneas entre puntos de forma interactiva. | No tocado | - |
 | 4. Añadir controles básicos (mostrar/ocultar ejes, cuadrícula y leyenda). | No tocado | - |
 
@@ -31,7 +31,7 @@ Segunda sesión de trabajo autónomo. Se pulió el zoom/pan del objetivo 1: lím
 - (ninguno)
 
 ### Archivos modificados
-- `triton-grafico.js`: Mejorada `makeInteractive` con límites de zoom, indicador de escala (texto SVG), soporte de pinch-to-zoom (tracking de dos pointers), y arrastre de círculos existentes (con actualización de etiqueta asociada). Función idempotente preservada.
+- `triton-grafico.js`: Refactor menor para exponer rangos (data-xr0 etc. en el SVG 2D). En `makeInteractive`: conversión SVG→matemáticas, actualización de etiquetas de puntos con coordenadas, y colocación de puntos nuevos en clic corto (<6px) sobre el fondo. Función idempotente preservada.
 
 ### Archivos eliminados
 - (ninguno)
@@ -40,34 +40,35 @@ Segunda sesión de trabajo autónomo. Se pulió el zoom/pan del objetivo 1: lím
 
 ## 4. Estado actual del proyecto
 
-Los gráficos de Tritón son más usables para exploración: zoom controlado, pan, pinch táctil y puntos arrastrables. La interactividad se activa automáticamente tras cada render del pizarrón. El contrato JSON de la IA no cambió. Los gráficos 3D también reciben el tratamiento (puntos arrastrables en la proyección).
+Los gráficos 2D de Tritón permiten exploración (zoom/pan/pinch) y manipulación básica de puntos: arrastrar existentes o colocar nuevos con un clic. Las etiquetas reflejan coordenadas aproximadas. Los cambios son solo visuales en el SVG actual; un redibujado de la lección los pierde. El contrato JSON de la IA no cambió. Los gráficos 3D reciben el tratamiento de arrastre pero no la colocación de nuevos (sin rangos 2D).
 
 ---
 
 ## 5. Trabajo dejado a medias / pendiente inmediato
 
-- El arrastre de puntos mueve solo la representación visual (cx/cy en SVG); no actualiza coordenadas matemáticas subyacentes ni persiste al redibujar la lección.
-- No se pueden colocar puntos nuevos todavía (objetivo 2 incompleto).
-- El pinch-to-zoom es básico; puede necesitar refinamiento en dispositivos reales (centro del zoom, inercia).
-- No hay controles de UI (botones de zoom, toggle de ejes) todavía.
-- El indicador de escala es simple (texto en la esquina); podría ser más visible o opcional.
+- Los puntos nuevos y las posiciones arrastradas no se persisten: se pierden al volver a renderizar la lección (TritonLeccion.redraw).
+- No hay forma de eliminar puntos o de seleccionarlos para otras acciones.
+- El clic para colocar punto puede interferir ligeramente con el inicio del pan (aceptable por ahora).
+- No hay controles de UI todavía (objetivo 4).
+- El mapeo de coordenadas es aproximado (2 decimales) y depende de los rangos calculados al generar el SVG.
 
 ---
 
 ## 6. Próximos pasos recomendados
 
-1. Completar objetivo 2: permitir colocar puntos nuevos (ej. clic en área vacía o botón) y, idealmente, mantener un modelo de datos que permita re-render o persistencia.
-2. Añadir controles básicos de visibilidad (objetivo 4): botones para mostrar/ocultar ejes, cuadrícula y leyenda.
-3. Probar el comportamiento táctil (pinch + arrastre) en dispositivo real.
-4. Considerar un contenedor interactivo más rico si se necesita mapear coordenadas de vuelta al plano matemático.
+1. Considerar un modelo ligero de puntos interactivos (array en el SVG o en memoria) que sobreviva o se pueda reaplicar tras redraw, para completar el objetivo 2.
+2. Añadir controles básicos de visibilidad (objetivo 4): botones o toggles para ejes, cuadrícula y leyenda.
+3. Probar el comportamiento táctil (clic vs arrastre vs pinch) en dispositivo real.
+4. Avanzar hacia trazado de segmentos (objetivo 3) una vez los puntos sean más estables.
 
 ---
 
 ## 7. Notas para la siguiente sesión
 
 - `makeInteractive` sigue siendo idempotente (`dataset.interactive`).
-- El arrastre de puntos usa `getScreenCTM` para convertir coordenadas de cliente a SVG; funciona con el viewBox actual.
-- Si se quiere persistir posiciones de puntos, será necesario cambiar de SVG estático generado por string a un sistema más dinámico (o guardar overrides).
+- Los rangos del plano se almacenan en `data-xr0`, `data-xr1`, `data-yr0`, `data-yr1` del elemento SVG (solo 2D).
+- Los puntos nuevos se nombran N1, N2… y se añaden como hermanos de los existentes.
+- Si se quiere persistir, una opción es interceptar el redraw o guardar overrides en el objeto lesson.graph.
 - Preferir cambios pequeños. El stack vanilla se mantiene.
 - La llamada a `TritonGrafico.makeInteractive` en `triton-leccion.js` sigue siendo el punto de activación.
 
