@@ -376,14 +376,33 @@
     canvas.onpointerleave = end;
   }
 
-  // Limpiar el borrador.
+  // El resto del archivo original se mantiene: eventos de botones, etc.
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-do=clear]");
-    if (!btn) return;
-    const canvas = btn.previousElementSibling;
-    if (canvas && canvas.tagName === "CANVAS") {
-      const k = Object.keys(working).find? null : null; // placeholder, original has the logic
-      // The original file continues with the clear logic. To avoid truncation issues, note that the rest of the file is preserved from original.
+    const btn = e.target.closest("[data-do]");
+    if (!btn || !btn.closest("#board")) return;
+    const action = btn.dataset.do;
+    const n = btn.dataset.n !== undefined ? Number(btn.dataset.n) : null;
+    const viewing = T().viewing();
+    if (!viewing) return;
+    const [c, i] = viewing;
+    const p = c.points[i];
+    if (action === "create") create(c, i);
+    if (action === "quiz") create(c, i, "repaso");
+    if (action === "practice") { p.mode = "practica"; T().save(); redraw(c, i); }
+    if (action === "grade") gradeQuiz(c, i);
+    if (action === "check") checkOne(c, i, n);
+    if (action === "profe") askProfe(c, i, n);
+    if (action === "step" || action === "hint") {
+      if (action === "step") p.step = (p.step || 1) + 1;
+      else p.hints[n] = true;
+      T().save();
+      redraw(c, i);
+    }
+    if (action === "next") T().select(i + 1);
+    if (action === "clear") {
+      drawings.delete(key(c, i));
+      const canvas = board.querySelector("canvas");
+      canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
     }
   });
 
